@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<!-- 전자칠판 주소창 숨기기(원장 12/3): 크롬 메뉴 「홈 화면에 추가」 아이콘으로 열면 주소창 없이 전체 화면 -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1B2A3A">
+<link rel="icon" href="icon-192.png">
 <!-- 글꼴 — SYSTEM(src/app/layout.tsx)과 같은 Pretendard Variable 을 같은 주소에서 불러온다(원장 11/28 「사이드바와 같은 폰트」) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <title>다올105 강의실 시간표</title>
@@ -318,6 +323,24 @@ document.addEventListener("visibilitychange", async ()=>{
     pull();
   }
 });
+
+/* 전자칠판 주소창 숨기기(원장 12/3 「복도시간표 맨 위 주소가 안 나왔으면」)
+   ① 화면을 한 번 누르면 전체 화면(주소창 · 탭 숨김). 새벽 4시 새로고침 뒤에는 다시 한 번 눌러야 한다.
+   ② 크롬 메뉴 「홈 화면에 추가」로 만든 아이콘으로 열면 처음부터 주소창 없이 뜬다(manifest.webmanifest, display:fullscreen).
+   SYSTEM 안에 끼워 보일 때(?embed=1)는 하지 않는다. */
+function inFullscreen(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function goFullscreen(){
+  if(EMBED || inFullscreen()) return;
+  const el = document.documentElement;
+  try{
+    const r = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+    if(r && r.catch) r.catch(()=>{});
+  }catch(e){}
+}
+if(!EMBED){
+  document.addEventListener("click", goFullscreen);
+  document.addEventListener("keydown", goFullscreen);
+}
 
 startRealtime();
 pull();
