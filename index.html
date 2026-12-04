@@ -312,8 +312,66 @@ setInterval(pull, 30*1000);   // SYSTEM 시간표는 30초마다 다시 읽는�
 setInterval(()=>{ if(!PIN && shown && shown !== targetDate()) paint(); }, 20*1000);
 setInterval(()=>{ if(ok) paint(); }, 60*1000);   // 빨간 「지금」 선을 1분마다 옮긴다
 if(ROTATE) setInterval(()=>{ flip++; paint(); }, ROTATE*1000);
-/* 하루 한 번(새벽 4시대) 통째로 새로고침 — 코드가 바뀌어도 알아서 따라온다 */
-if(!EMBED) setInterval(()=>{ const n=new Date(); if(n.getHours()===4 && n.getMinutes()<2) location.reload(); }, 60*1000);
+/* 하루 한 번(새벽 4시대) 점검 — 코드가 바뀌었을 때만 통째로 새로고침(원장 12/4 「위 주소가 안 보이게」).
+   새로고침하면 전체 화면이 풀려 주소창이 다시 보이므로, 코드가 그대로면 자료만 다시 읽어 전체 화면을 유지한다. */
+/* 이 화면 + 이 화면이 불러오는 시간표 앱 코드(src 스크립트) 전부를 이어 붙여 「코드 지문」으로 비교한다(하나라도 못 읽으면 null). */
+async function codeSnapshot(){
+  try{
+    const urls = [location.pathname, ...[...document.querySelectorAll("script[src]")].map(s => s.src)];
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 20000);   // 응답 본문까지 20초 안에 못 받으면 실패로(점검이 멈춰 서지 않게)
+    let parts;
+    try{ parts = await Promise.all(urls.map(u => fetch(u, { cache: "no-store", signal: ctl.signal }).then(r => r.ok ? r.text() : null))); }
+    finally{ clearTimeout(timer); }
+    return parts.every(p => typeof p === "string") ? parts.join("\n/*--*/\n") : null;
+  }catch(e){ return null; }
+}
+let BOOT_SRC = null;
+/* 시작 기준은 켜진 직후에 잡는다 — 못 읽으면 1분 간격으로 10번까지 다시(늦게 잡힐수록 옛 코드와 어긋날 틈이 커지므로) */
+let BOOT_TRIES = 0;
+async function bootSnapshot(){
+  if(BOOT_SRC || BOOT_TRIES >= 10) return;
+  BOOT_TRIES++;
+  const t = await codeSnapshot();
+  if(t){ BOOT_SRC = t; } else { setTimeout(bootSnapshot, 60*1000); }
+}
+if(!EMBED) bootSnapshot();
+/* 날마다 04시 이후 첫 점검 한 번(타이머가 늦게 돌아도 그날 안에 한 번). 같은 날 두 번 안 하도록 날짜를 탭 저장소에도 남긴다. */
+function dailyKey(n){ return n.getFullYear()+"-"+(n.getMonth()+1)+"-"+n.getDate(); }
+/* 완료 날짜는 탭 저장소 + window.name(같은 탭 새로고침 뒤에도 남음) 두 곳에 — 하나가 막혀도 새로고침 뒤 같은 날 다시 점검하지 않게 */
+function dailyDone(k){   // 두 곳 중 한 곳이라도 오늘 날짜면 오늘 점검은 끝난 것
+  let a = ""; try{ a = sessionStorage.getItem("tvDaily") || ""; }catch(e){}
+  const m = /(?:^|;)tvDaily=([0-9-]+)/.exec(window.name || "");
+  return a === k || (!!m && m[1] === k);
+}
+function setLastDaily(k){
+  try{ sessionStorage.setItem("tvDaily", k); }catch(e){}
+  try{ window.name = (window.name || "").replace(/(?:^|;)tvDaily=[0-9-]+/g, "") + ";tvDaily=" + k; }catch(e){}
+}
+let DAILY_BUSY = false;
+let DAILY_FIRST = 0;   // 그날 첫 시도 시각 — 30분 한도는 시도 횟수가 아니라 걸린 시간으로
+let DAILY_FOR = "";    // DAILY_FIRST 가 어느 날짜의 것인지(날짜가 바뀌면 새로 셈)
+if(!EMBED) setInterval(async ()=>{
+  const n = new Date();
+  if(n.getHours() < 4 || DAILY_BUSY) return;
+  const key = dailyKey(n);
+  if(dailyDone(key)) return;
+  DAILY_BUSY = true;
+  try{
+    if(DAILY_FOR !== key){ DAILY_FOR = key; DAILY_FIRST = Date.now(); }
+    const t = await codeSnapshot();   // 20초 시간 제한이 있어 오래 멈춰 서지 않음
+    if(!t && Date.now() - DAILY_FIRST < 30*60*1000) return;   // 잠깐 못 읽으면 1분 뒤 다시, 30분 지나면 자료만 다시 읽고 그날은 끝
+    DAILY_FIRST = 0; DAILY_FOR = "";
+    setLastDaily(key);
+    if(t && BOOT_SRC && t !== BOOT_SRC){
+      if(dailyDone(key)) location.reload();   // 완료 날짜가 실제로 다시 읽힐 때만 새로고침(같은 날 되풀이 막기)
+      else pull();
+      return;
+    }
+    if(t && !BOOT_SRC){ BOOT_SRC = t; }
+    pull();
+  }finally{ DAILY_BUSY = false; }
+}, 60*1000);
 
 /* TV가 화면을 끄지 않게 */
 if(!EMBED) (async()=>{ try{ if(navigator.wakeLock) await navigator.wakeLock.request("screen"); }catch(e){} })();
@@ -325,7 +383,7 @@ document.addEventListener("visibilitychange", async ()=>{
 });
 
 /* 전자칠판 주소창 숨기기(원장 12/3 「복도시간표 맨 위 주소가 안 나왔으면」)
-   ① 화면을 한 번 누르면 전체 화면(주소창 · 탭 숨김). 새벽 4시 새로고침 뒤에는 다시 한 번 눌러야 한다.
+   ① 화면을 한 번 누르면 전체 화면(주소창 · 탭 숨김). 새벽 점검은 코드가 바뀐 날만 새로고침하므로 보통은 계속 유지된다(TV를 끄거나 코드가 바뀐 날만 다시 한 번 누름).
    ② 크롬 메뉴 「홈 화면에 추가」로 만든 아이콘으로 열면 처음부터 주소창 없이 뜬다(manifest.webmanifest, display:fullscreen).
    SYSTEM 안에 끼워 보일 때(?embed=1)는 하지 않는다. */
 function inFullscreen(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
