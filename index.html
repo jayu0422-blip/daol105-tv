@@ -80,9 +80,15 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .tv .b .m{font-size:1.95vh;font-weight:600;color:#2A2F36;font-variant-numeric:tabular-nums}
 .tv .b .m.t{font-weight:800;color:#1A1D21}   /* 시간 줄 — 멀리서도 읽히게 굵게 */
 .tv .b .tg{align-self:flex-start;font-size:1.55vh;font-weight:700;padding:.1vh .8vh;background:#fff;color:#1A1D21;border:1px solid var(--base)}   /* 작은 표 글자도 멀리서 읽히게 먹색(12/5) */
+/* 특강 = 같은 과목 색 사선 줄무늬 + 남색 「특강」 띠(원장 12/5). 클리닉 · 휴강은 아래 규칙이 바탕을 덮는다 */
+.tv .b.spc{background-image:repeating-linear-gradient(135deg,var(--fl) 0,var(--fl) 1.2vh,var(--fd) 1.2vh,var(--fd) 2.4vh)}
+.tv .b.spc .tg.sp{background:#1B2A3A;color:#fff;border-color:#1B2A3A}
+.tv .b .m .spi{display:inline-block;font-size:1.5vh;font-weight:800;line-height:1.5;background:#1B2A3A;color:#fff;padding:0 .6vh;margin-left:.4vh;vertical-align:.2vh}
+.tv .b.sm.spc .m.t{white-space:nowrap;overflow:hidden;flex-shrink:0}   /* 짧은 특강 칸의 시간 줄은 한 줄 — 시간이 먼저, 좁으면 뒤의 「특강」 표만 잘림. 세로로는 정규 칸처럼 줄지 않음(Codex R4) */   /* 클리닉 표 바탕 규칙보다 앞서게 한 단계 더 구체적으로 */
 .tv .b.cl{background:#fff;border:2px solid var(--base)}   /* 클리닉 = 흰 칸 + 과목 색 테두리(12/5 진하게) */
 .tv .b.cl .tg{background:var(--bg)}
 .tv .b.opt{background:#fff;border:2px dashed var(--base)}
+.tv .b.opt.spc{background-image:repeating-linear-gradient(135deg,var(--fl) 0,var(--fl) 1.2vh,var(--fd) 1.2vh,var(--fd) 2.4vh)}   /* 신청자만 칸이어도 특강은 줄무늬(Codex R1-1) — 점선 테두리는 그대로 */
 .tv .b.tmp{background:#E9D9C5;background-image:repeating-linear-gradient(135deg,#E9D9C5 0,#E9D9C5 1.2vh,#DABF9C 1.2vh,#DABF9C 2.4vh);border:2px solid #B07A2E;color:#8A5A0B}   /* 직보 · 보강 · 설명회 = 줄무늬(옛 TV 처럼 한눈에) */
 .tv .b{z-index:2}
 /* 휴강 = 칸은 흐리게(원장 12/5 「휴강은 아래로 깔고 흐리게」) — 투명도 대신 옅은 색으로 칠해 빨간 「휴강」 표는 또렷하게(옛 TV 「· 휴강」 빨간 글자처럼) */
@@ -148,7 +154,7 @@ const toMin = t => { const m = /(\d{1,2}):(\d{2})/.exec(t || ""); return m ? (+m
 /* SYSTEM 반 → 이 화면이 쓰던 강좌 모양. 강의실은 SYSTEM 값 그대로, 「미정」만 예전 자동 배정 규칙으로 빈 방을 추천한다. */
 function fromSystem(classes){
   return classes.map(c => ({ id: c.id, course_name: String(c.name || "").replace(/^\s*2\dY\s*/, ""), teacher: c.teacher || "",
-    subject: c.subject || "", grade: c.grade || "", target_school: "", schedule_text: "", room_overrides: {}, sessions: c.sessions || [] }));
+    subject: c.subject || "", grade: c.grade || "", kind: c.kind || "", target_school: "", schedule_text: "", room_overrides: {}, sessions: c.sessions || [] }));
 }
 function assignDaySystem(day){
   const items = [], occ = {}; ROOM_KEYS.forEach(k => occ[k] = []);
@@ -203,7 +209,9 @@ const TONE = {   // SYSTEM src/app/_ui/tokens.ts 과목 색(SUBJECT) 그대로
 };
 const TONE_X = { tx: "#565D66", bg: "#F1F3F5", base: "#727A85", bd: "#E1E5E9" };   // 과목 없는 칸 — 테두리가 흰 바탕에서 보이게 한 단계 진한 회색(12/5)
 const mixHex = (a, b, k) => "#" + [1, 3, 5].map(i => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * k).toString(16).padStart(2, "0"); }).join("");
-const toneVars = s => { const o = TONE[s] || TONE_X; return `--tx:${o.tx};--bg:${o.bg};--base:${o.base};--bd:${o.bd};--fill:${mixHex(o.bg, o.base, 0.26)}`; };
+const toneVars = s => { const o = TONE[s] || TONE_X; return `--tx:${o.tx};--bg:${o.bg};--base:${o.base};--bd:${o.bd};--fill:${mixHex(o.bg, o.base, 0.26)};--fl:${mixHex(o.bg, o.base, 0.2)};--fd:${mixHex(o.bg, o.base, 0.32)}`; };
+/* 특강 반 — 반 관리 「분류」(방학특강 …)나 반 이름에 「특강」(원장 12/5 「같은 수학 같은 강사라도 특강은 구분」) */
+const isSpecial = c => /특강/.test((c.kind || "") + " " + (c.course_name || ""));
 const cleanName = s => String(s || "").replace(/\s*\(\s*조교\s*\)|조교\s*/g, "").replace(/^\s*2\dY\s*/, "").replace(/\s*-\s*정규\s*$|\s*정규반?\s*$/, "").replace(/\s+/g, " ").trim();
 const hhmm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
 const ALWAYS = ["본관1", "본관2", "본관3", "스터디홀", "대치1", "대치2", "대치클리닉"];   // 늘 보이는 강의실(복도 · 상담실은 쓸 때만)
@@ -213,7 +221,8 @@ function bigGridHTML(d, A){
   const blocks = [];
   A.items.forEach(it => {
     const live = !it.off && nowM != null && it.s.start <= nowM && nowM < it.s.end;
-    blocks.push({ room: it.room, a: it.s.start, b: it.s.end, subj: it.c.subject, live,
+    const sp = !it.off && isSpecial(it.c);
+    blocks.push({ room: it.room, a: it.s.start, b: it.s.end, subj: it.c.subject, live, sp,
       kind: it.off ? "off" : it.s.type === "정규" ? "les" : it.s.type === "신청" ? "opt" : "cl",
       name: cleanName(it.c.course_name), who: cleanName(it.c.teacher),
       tag: it.off ? "휴강" : live ? "지금 수업 중" : it.overridden ? "이날만 이 방" : it.s.type === "신청" ? "신청자만" : tbd(it) ? "교실 미정" : (it.s.type === "정규" ? "" : "클리닉") });
@@ -245,10 +254,13 @@ function bigGridHTML(d, A){
     if (!list.length) html += `<div class="emp">수업 없음</div>`;
     list.forEach(x => {
       const top = (x.a - from) / 60 * PX + 2, h = (x.b - x.a) / 60 * PX - 4;
-      html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${h < 11 * vh ? "sm" : ""}" style="${toneVars(x.subj)};top:${top}px;height:${h}px">` +
+      const small = h < 11 * vh;
+      // 특강은 늘 「특강」 띠(원장 12/5) — 짧은 칸은 줄을 늘리지 않게 시간 줄 뒤에 작은 표로(반 이름 줄은 정규 칸과 같고, 시간 줄은 한 줄 고정 — Codex R2-1 · R3)
+      const tag = x.sp && !small ? "특강" + (x.tag ? " · " + x.tag : "") : x.tag;
+      html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${x.sp ? "spc" : ""} ${small ? "sm" : ""}" style="${toneVars(x.subj)};top:${top}px;height:${h}px">` +
         `<div class="n">${esc(x.name)}</div>` +
-        (x.tag ? `<span class="tg ${x.live ? "lv" : ""}">${esc(x.tag)}</span>` : "") +
-        `<div class="m t">${hhmm(x.a)}–${hhmm(x.b)}</div>` +
+        (tag ? `<span class="tg ${x.live ? "lv" : x.sp && !small ? "sp" : ""}">${esc(tag)}</span>` : "") +
+        `<div class="m t">${hhmm(x.a)}–${hhmm(x.b)}${x.sp && small ? ` <span class="spi">특강</span>` : ""}</div>` +
         (x.who ? `<div class="m w">${esc(x.who)} 선생님</div>` : "") + `</div>`;
     });
     html += `</div>`;
