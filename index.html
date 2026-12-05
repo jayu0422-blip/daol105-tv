@@ -32,12 +32,12 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .bar>*+*{margin-left:18px}
 .bar{flex:0 0 auto;display:flex;align-items:center;padding:14px 26px;
      background:var(--navy);color:#fff}
-.bar .d{font-size:34px;font-weight:800;letter-spacing:-1px}
-.bar .w{font-size:26px;font-weight:800;opacity:.9}
+.bar .d{font-size:34px;font-weight:800;letter-spacing:-1px;white-space:nowrap}
+.bar .w{font-size:26px;font-weight:800;opacity:.9;white-space:nowrap}
 .bar .hol{font-size:20px;font-weight:800;background:#FBE7E7;color:#9B2C2C;padding:4px 12px}
 .bar .sp{flex:1}
-.bar .clk{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-.bar .tag{font-size:16px;font-weight:700;opacity:.75}
+.bar .clk{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .tag{font-size:16px;font-weight:700;opacity:.75;white-space:nowrap}   /* 좁은 TV(1366)에서도 한 줄 — 넘치면 시험 띠가 먼저 잘림 */
 .bar .pv{font-size:20px;font-weight:800;background:#F3EADF;color:#8A5A0B;padding:4px 12px}
 /* 학교 시험 · 공휴일 띠 — 옛 복도 TV(tv.html)처럼 그날 어느 학교가 시험인지 위에 보인다(원장 12/5 「가독성은 옛 복도가 좋다」). 색은 SYSTEM 토큰 */
 .bar .exs{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
@@ -60,30 +60,30 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
    각진 모서리(SYSTEM 전체 규칙 2026-08-31) · 중립 회색 선 · 과목 색은 SYSTEM tokens.SUBJECT(수학 info · 영어 success · 국어 warning · 과학 purple).
    화면을 확대 · 축소하지 않고 TV 크기 그대로 꽉 채운다(글자는 화면 높이 기준 vh). */
 *,*::before,*::after{border-radius:0!important}
-.tv{display:grid;background:#fff;width:100%}
-.tv .gh{height:5.2vh;display:flex;align-items:center;padding:0 1.2vh;font-size:2.1vh;font-weight:800;letter-spacing:-.02em;
+.tv{display:grid;background:#fff;width:100%;--z:1}   /* --z = 글자 배율(원장 12/5 32인치 · 1366×768): ?zoom= 또는 칸이 넓으면 자동 */
+.tv .gh{height:calc(5.2vh*var(--z));display:flex;align-items:center;padding:0 calc(1.2vh*var(--z));font-size:calc(2.1vh*var(--z));font-weight:800;letter-spacing:-.02em;
         color:#fff;background:#26374A;border-right:2px solid #fff}
 .tv .gh.dc{background:#3A5A8C}
-.tv .gh small{font-size:1.5vh;font-weight:600;opacity:.8;margin-left:.8vh}
-.tv .rh{height:5.6vh;display:flex;align-items:center;justify-content:center;font-size:2.7vh;font-weight:800;color:#1A1D21;
+.tv .gh small{font-size:calc(1.5vh*var(--z));font-weight:600;opacity:.8;margin-left:calc(.8vh*var(--z))}
+.tv .rh{height:calc(5.6vh*var(--z));display:flex;align-items:center;justify-content:center;font-size:calc(2.7vh*var(--z));font-weight:800;color:#1A1D21;
         background:#F8F9FA;border-bottom:2px solid #26374A;border-left:1px solid #E1E5E9;letter-spacing:-.03em}
 .tv .ax{position:relative;border-right:1px solid #E1E5E9;background:#fff}
-.tv .ax span{position:absolute;right:1vh;transform:translateY(-50%);font-size:1.9vh;font-weight:700;color:#727A85;font-variant-numeric:tabular-nums}
-.tv .ax span.h0{transform:translateY(.4vh)}
+.tv .ax span{position:absolute;right:calc(1vh*var(--z));transform:translateY(-50%);font-size:calc(1.9vh*var(--z));font-weight:700;color:#727A85;font-variant-numeric:tabular-nums}
+.tv .ax span.h0{transform:translateY(calc(.4vh*var(--z)))}
 .tv .col{position:relative;border-left:1px solid #E1E5E9;background-image:linear-gradient(#E1E5E9 1px,transparent 1px),linear-gradient(#F1F3F5 1px,transparent 1px)}
 .tv .col.dc{background-color:#FBFCFE}
-.tv .col .emp{position:absolute;left:0;right:0;top:45%;text-align:center;font-size:2vh;font-weight:700;color:#C2C8CF}
-.tv .b{position:absolute;left:.5vh;right:.5vh;padding:.9vh 1.2vh .9vh 1.6vh;overflow:hidden;display:flex;flex-direction:column;
+.tv .col .emp{position:absolute;left:0;right:0;top:45%;text-align:center;font-size:calc(2vh*var(--z));font-weight:700;color:#C2C8CF}
+.tv .b{position:absolute;left:calc(.5vh*var(--z));right:calc(.5vh*var(--z));padding:calc(.9vh*var(--z)) calc(1.2vh*var(--z)) calc(.9vh*var(--z)) calc(1.6vh*var(--z));overflow:hidden;display:flex;flex-direction:column;
        background:var(--fill);border:1px solid var(--base);color:var(--tx)}   /* 원장 11/28: 왼쪽 막대 없이 배경색만 사각으로 · 12/5: 옛 TV 처럼 멀리서 보이게 진한 바탕 + 과목 색 테두리 */
-.tv .b>*+*{margin-top:.35vh}
-.tv .b .n{font-size:2.6vh;font-weight:800;line-height:1.15;letter-spacing:-.04em;color:#1A1D21}
-.tv .b .m{font-size:1.95vh;font-weight:600;color:#2A2F36;font-variant-numeric:tabular-nums}
+.tv .b>*+*{margin-top:calc(.35vh*var(--z))}
+.tv .b .n{font-size:calc(2.6vh*var(--z));font-weight:800;line-height:1.15;letter-spacing:-.04em;color:#1A1D21}
+.tv .b .m{font-size:calc(1.95vh*var(--z));font-weight:600;color:#2A2F36;font-variant-numeric:tabular-nums}
 .tv .b .m.t{font-weight:800;color:#1A1D21}   /* 시간 줄 — 멀리서도 읽히게 굵게 */
-.tv .b .tg{align-self:flex-start;font-size:1.55vh;font-weight:700;padding:.1vh .8vh;background:#fff;color:#1A1D21;border:1px solid var(--base)}   /* 작은 표 글자도 멀리서 읽히게 먹색(12/5) */
+.tv .b .tg{align-self:flex-start;font-size:calc(1.55vh*var(--z));font-weight:700;padding:calc(.1vh*var(--z)) calc(.8vh*var(--z));background:#fff;color:#1A1D21;border:1px solid var(--base)}   /* 작은 표 글자도 멀리서 읽히게 먹색(12/5) */
 /* 특강 = 같은 과목 색 사선 줄무늬 + 남색 「특강」 띠(원장 12/5). 클리닉 · 휴강은 아래 규칙이 바탕을 덮는다 */
 .tv .b.spc{background-image:repeating-linear-gradient(135deg,var(--fl) 0,var(--fl) 1.2vh,var(--fd) 1.2vh,var(--fd) 2.4vh)}
 .tv .b.spc .tg.sp{background:#1B2A3A;color:#fff;border-color:#1B2A3A}
-.tv .b .m .spi{display:inline-block;font-size:1.5vh;font-weight:800;line-height:1.5;background:#1B2A3A;color:#fff;padding:0 .6vh;margin-left:.4vh;vertical-align:.2vh}
+.tv .b .m .spi{display:inline-block;font-size:calc(1.5vh*var(--z));font-weight:800;line-height:1.5;background:#1B2A3A;color:#fff;padding:0 calc(.6vh*var(--z));margin-left:calc(.4vh*var(--z));vertical-align:calc(.2vh*var(--z))}
 .tv .b.sm.spc .m.t{white-space:nowrap;overflow:hidden;flex-shrink:0}   /* 짧은 특강 칸의 시간 줄은 한 줄 — 시간이 먼저, 좁으면 뒤의 「특강」 표만 잘림. 세로로는 정규 칸처럼 줄지 않음(Codex R4) */   /* 클리닉 표 바탕 규칙보다 앞서게 한 단계 더 구체적으로 */
 .tv .b.cl{background:#fff;border:2px solid var(--base)}   /* 클리닉 = 흰 칸 + 과목 색 테두리(12/5 진하게) */
 .tv .b.cl .tg{background:var(--bg)}
@@ -108,7 +108,7 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
     <span class="exs" id="bex"></span>
     <span class="sp"></span>
     <span class="pv" id="pv" hidden>2027 1월 시간표 미리보기</span>
-    <span class="tag">다올105 강의실 시간표</span>
+    <span class="tag" id="btag">다올105 강의실 시간표</span>
     <span class="clk" id="clk">--:--</span>
   </div>
   <div id="fit"><div id="inner"></div></div>
@@ -136,6 +136,10 @@ const P = new URLSearchParams(location.search);
 const PIN = P.get("d") || "";
 const ROTATE = Math.max(0, parseInt(P.get("rotate")||"0",10));   // 초. 0이면 안 돌린다
 const ZOOM = parseFloat(P.get("zoom")||"0") || 0;
+/* ?campus=daechi → 대치더올 3칸만 · ?campus=daol → 다올105 칸만(원장 12/5 「대치더올 TV 따로 · 32인치」). 그 밖의 값 · 없음 = 지금처럼 둘 다 */
+const CAMPUS = P.get("campus") === "daechi" ? "대치더올" : P.get("campus") === "daol" ? "다올105" : "";
+/* 글자 배율 — ?zoom=1.2 처럼 직접(0.6~2), 없으면 칸이 기본(7칸)보다 넓은 만큼 자동으로 키운다(최대 1.45) */
+const TEXT_ZOOM = ZOOM >= 0.6 && ZOOM <= 2 ? ZOOM : 0;
 const EMBED = P.get("embed")==="1";
 if(EMBED){ document.documentElement.style.cursor="auto"; document.body.style.cursor="auto"; }
 const BASEW = parseInt(P.get("w")||"1500",10) || 1500;   // 설계 폭
@@ -174,6 +178,7 @@ function assignDaySystem(day){
   return { items, unparsed: [] };
 }
 document.head.appendChild(Object.assign(document.createElement("style"), {textContent: DAOL_ROOM_GRID_CSS}));
+if (CAMPUS) document.getElementById("btag").textContent = CAMPUS + " 강의실 시간표";
 
 let shown = null, flip = 0;
 let live = false, pulling = false, again = false, ok = false;   // live: 실시간 연결됨
@@ -228,19 +233,34 @@ function bigGridHTML(d, A){
       tag: it.off ? "휴강" : live ? "지금 수업 중" : it.overridden ? "이날만 이 방" : it.s.type === "신청" ? "신청자만" : tbd(it) ? "교실 미정" : (it.s.type === "정규" ? "" : "클리닉") });
   });
   (A.temps || []).forEach(b => blocks.push({ room: b.room, a: b.start, b: b.end, kind: "tmp", name: cleanName(b.name), who: cleanName(b.teacher || ""), tag: RM_tempLabel(b.type) }));
-  const shown = blocks.filter(x => x.room && x.a != null);
-  const rooms = CLASS_ROOMS.filter(r => ALWAYS.includes(r.key) || shown.some(x => x.room === r.key));
+  const inCampus = r => !CAMPUS || r.bldg === CAMPUS;
+  const campusKeys = CLASS_ROOMS.filter(inCampus).map(r => r.key);
+  const shown = blocks.filter(x => x.room && x.a != null && campusKeys.indexOf(x.room) >= 0);
+  const rooms = CLASS_ROOMS.filter(r => inCampus(r) && (ALWAYS.includes(r.key) || shown.some(x => x.room === r.key)));
   const daol = rooms.filter(r => r.bldg !== "대치더올"), dc = rooms.filter(r => r.bldg === "대치더올");
   const cols = [...daol, ...dc];
   const from = shown.length ? Math.floor(Math.min(...shown.map(x => x.a)) / 60) * 60 : 14 * 60;
   const to = shown.length ? Math.ceil(Math.max(...shown.map(x => x.b)) / 60) * 60 : 22 * 60;
   const hours = Math.max(1, (to - from) / 60);
   const vh = window.innerHeight / 100, box = document.getElementById("fit");
-  const head = 5.2 * vh + 5.6 * vh + 4;
-  const PX = Math.max(36, Math.floor(((box ? box.clientHeight : window.innerHeight) - head - 2 * vh) / hours));
+  // 글자 배율: 칸 하나 폭 ÷ 같은 화면의 기본 7칸 폭 = 7 ÷ 칸 수 — 기본 7칸 이상이면 1(지금 그대로), 칸이 적으면(캠퍼스 하나) 최대 1.45
+  const boxH = box ? box.clientHeight : window.innerHeight;
+  // 1시간 높이 — 기본(배율 1)은 예전처럼 최소 36px, 배율을 키우면 최소값 없이 화면 안에 맞춘다(아래가 밀려 나가지 않게, Codex R1-1)
+  const pxFor = zz => Math.max(zz > 1 ? 1 : 36, Math.floor((boxH - (5.2 * vh + 5.6 * vh) * zz - 4 - 2 * vh) / hours));
+  // 칸 높이 · 짧은 칸 여부 · 띠 줄 유무는 아래 그리기 규칙과 똑같이 셈(Codex R2-1) — 짧은 칸(선생님 줄 숨김) 기준: 배율을 키운 화면에서 표 줄이 있는 칸은 13vh, 그 밖은 11vh
+  const hAt = (x, zz) => (x.b - x.a) / 60 * pxFor(zz) - 4;
+  const smallAt = (x, zz) => hAt(x, zz) < (zz > 1 && (x.tag || x.sp) ? 13 : 11) * vh * zz;
+  // 반 이름 한 줄 + 시간 줄(+ 띠 줄)이 들어가는 높이 — 여백 1.8 + 이름 3.0 + 사이 .35 + 시간 2.35 ≈ 7.6vh, 띠 줄(표 · 짧지 않은 특강의 「특강」 띠) +2.8vh
+  const needAt = (x, zz) => (7.6 + (x.tag || (x.sp && !smallAt(x, zz)) ? 2.8 : 0)) * vh * zz;
+  // 자동 확대는 배율 1에서 이름 · 시간이 들어가던 칸이 키운 뒤에도 들어가는 만큼만(0.05 씩 낮춤, Codex R1-2). ?zoom= 으로 직접 준 배율은 그대로
+  const fitsAt = zz => shown.every(x => hAt(x, 1) < needAt(x, 1) || hAt(x, zz) >= needAt(x, zz));
+  let z = TEXT_ZOOM || Math.max(1, Math.min(1.45, 7 / Math.max(1, cols.length)));
+  if (!TEXT_ZOOM) while (z > 1 && !fitsAt(z)) z = Math.max(1, Math.round((z - 0.05) * 100) / 100);
+  const head = (5.2 * vh + 5.6 * vh) * z + 4;
+  const PX = pxFor(z);
   const H = hours * PX + 2 * vh;
   const lab = r => r.label.replace(/^대치더올\s*/, "");
-  let html = `<div class="tv" style="grid-template-columns:7vh repeat(${cols.length},1fr)"><div class="gh" style="background:#fff"></div>`;
+  let html = `<div class="tv" style="--z:${z.toFixed(3)};grid-template-columns:${(7 * z).toFixed(2)}vh repeat(${cols.length},1fr)"><div class="gh" style="background:#fff"></div>`;
   if (daol.length) html += `<div class="gh" style="grid-column:span ${daol.length}">다올105<small>미사</small></div>`;
   if (dc.length) html += `<div class="gh dc" style="grid-column:span ${dc.length}">대치더올<small>수학 · 과학</small></div>`;
   html += `<div class="rh" style="border-left:none"></div>`;
@@ -254,7 +274,8 @@ function bigGridHTML(d, A){
     if (!list.length) html += `<div class="emp">수업 없음</div>`;
     list.forEach(x => {
       const top = (x.a - from) / 60 * PX + 2, h = (x.b - x.a) / 60 * PX - 4;
-      const small = h < 11 * vh;
+      // 짧은 칸(선생님 줄 숨김) 기준 — 위 smallAt 과 같은 규칙(배율을 키운 화면에서 표 줄이 있는 칸은 13vh, 기본 z = 1 은 예전 그대로 11vh)
+      const small = smallAt(x, z);
       // 특강은 늘 「특강」 띠(원장 12/5) — 짧은 칸은 줄을 늘리지 않게 시간 줄 뒤에 작은 표로(반 이름 줄은 정규 칸과 같고, 시간 줄은 한 줄 고정 — Codex R2-1 · R3)
       const tag = x.sp && !small ? "특강" + (x.tag ? " · " + x.tag : "") : x.tag;
       html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${x.sp ? "spc" : ""} ${small ? "sm" : ""}" style="${toneVars(x.subj)};top:${top}px;height:${h}px">` +
@@ -304,7 +325,7 @@ function fit(){
   inner.style.transform = "none"; inner.style.left = "0px";
   const w = BASEW, h = inner.offsetHeight;
   if(!h) return;
-  const k = ZOOM || Math.min(box.clientWidth / w, box.clientHeight / h);
+  const k = TEXT_ZOOM || Math.min(box.clientWidth / w, box.clientHeight / h);   // ?zoom= 은 0.6~2 안의 값만(범위 밖이면 화면에 맞춤, Codex R3 참고)
   inner.style.transform = `scale(${k})`;
   inner.style.left = Math.max(0, (box.clientWidth - w*k) / 2) + "px";
   inner.style.top  = Math.max(0, (box.clientHeight - h*k) / 2) + "px";
