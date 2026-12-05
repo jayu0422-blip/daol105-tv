@@ -19,7 +19,7 @@
      ?rotate=20     오늘↔내일을 20초마다 번갈아 보여줌
      ?d=2026-11-16  그 날짜로 고정
      ?zoom=0.9      배율 수동 지정 (없으면 화면에 맞춰 자동)
-     ?year=2027     2027 시간표(개강 전 반 포함) 미리보기 — 2027-01-04 부터는 저절로 2027 (원장 11/28 「위 시간표는 1월 시간표」)
+     ?year=2027     2027 시간표(개강 전 반 포함) 미리보기 — 2027-01-01 0시부터는 저절로 2027 (원장 12/5 「12월 31일까지 원래 시간표」)
      ?embed=1       SYSTEM 화면 안에 끼워 보일 때(마우스 커서 보임, 새벽 새로고침 · 화면 켜 두기 안 함)
      점 색: 초록=SYSTEM 읽기 정상 · 월간 일정 실시간 / 주황=월간 일정 실시간 끊김(30초마다 다시 읽음) / 빨강=SYSTEM 을 못 읽음 -->
 <style>
@@ -127,8 +127,8 @@ const sb = (cfg.url && cfg.anonKey && window.supabase) ? window.supabase.createC
 const XO = window.DaolExamOps;
 const FEED_Q = P.get("feed") || "";
 const SYSTEM_FEED = /^http:\/\/(127\.0\.0\.1|localhost):\d+\/api\/ext\/hallway$/.test(FEED_Q) ? FEED_Q : "https://daol105-system-two.vercel.app/api/ext/hallway";
-/* 2027-01-04(월)부터 2027 반으로 넘어간다. 그 전엔 ?year=2027 로만 미리 본다(상단 노란 「미리보기」 표시). */
-const SWITCH_DAY = "2027-01-04";
+/* 2027-01-01 0시부터 2027 반으로 넘어간다(원장 12/5 「12월 31일까지 원래 시간표」). 그 전엔 ?year=2027 로만 미리 본다(상단 노란 「미리보기」 표시). */
+const SWITCH_DAY = "2027-01-01";
 const feedYear = () => P.get("year") === "2027" ? "2027" : ((PIN || todayISO()) >= SWITCH_DAY ? "2027" : "");
 const ROOM_KEYS = CLASS_ROOMS.map(r => r.key);
 const toMin = t => { const m = /(\d{1,2}):(\d{2})/.exec(t || ""); return m ? (+m[1]) * 60 + (+m[2]) : null; };
@@ -278,21 +278,38 @@ addEventListener("resize", ()=>{ if(ok) paint(); else fit(); });
 async function pull(){
   if(pulling){ again = true; return; }
   pulling = true; again = false;
+  const fy = feedYear();
   try{
-    const fy = feedYear();
-    const r = await fetch(SYSTEM_FEED + (fy ? `?year=${fy}` : ""), { cache: "no-store" });   // 수업 중(1월부터 2027) 반의 이름 · 선생님 · 과목 · 학년 · 시간 · 강의실만
+    /* 읽기마다 15초 한도 — 자정(1/1 전환)에 걸린 느린 읽기가 다음 읽기를 오래 막지 않게(Codex 12/5).
+       끊기(AbortController)가 없는 옛 브라우저도 15초가 지나면 기다리기를 그만둔다(Promise.race). */
+    const ctl = window.AbortController ? new AbortController() : null;
+    let timer = null;
+    const late = new Promise((_, no) => { timer = setTimeout(() => { if (ctl) ctl.abort(); no(new Error("timeout")); }, 15000); });
+    let r, j;
+    try{
+      ({ r, j } = await Promise.race([
+        fetch(SYSTEM_FEED + (fy ? `?year=${fy}` : ""), { cache: "no-store", signal: ctl ? ctl.signal : undefined })   // 수업 중(1월부터 2027) 반의 이름 · 선생님 · 과목 · 학년 · 시간 · 강의실만
+          .then(res => res.json().then(body => ({ r: res, j: body }))),
+        late,
+      ]));
+    } finally { clearTimeout(timer); }
     const pv = document.getElementById("pv"); if (pv) pv.hidden = !(fy && todayISO() < SWITCH_DAY);
-    const j = await r.json();
     if(!r.ok || !j.ok) throw new Error(j.error || r.status);
     DATA = fromSystem(j.classes || []);
     XO.init({ sb, teachers:[], rooms:CLASS_ROOMS, assignDay: assignDaySystem, orderByPref,
               getCourses: ()=>DATA, onChange: ()=>paint() });
     if(PIN && XO.setView) XO.setView(PIN.slice(0,7));
-    if(sb) await XO.load();   // 월간 일정(이날만 · 휴강 · 직보 · 설명회) — 못 읽어도 SYSTEM 시간표는 그린다
+    if(sb){   // 월간 일정(이날만 · 휴강 · 직보 · 설명회) — 못 읽거나 15초 넘게 걸려도 SYSTEM 시간표는 그린다
+      try{ await Promise.race([XO.load(), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000))]); }catch(e){}
+    }
     ok = true; setDot();
     paint();
   }catch(e){ ok = false; setDot(); }
-  finally{ pulling = false; if(again) setTimeout(pull, 300); }
+  finally{
+    pulling = false;
+    if(feedYear() !== fy) again = true;   // 읽는 동안 해가 바뀌었으면(12/31 → 1/1) 바로 새 해로 다시 읽는다
+    if(again) setTimeout(pull, 300);
+  }
 }
 
 /* 실시간 알림 — 시간표(courses)나 월간 일정(ops_calendar)이 바뀌면 바로 다시 읽는다.
@@ -310,6 +327,10 @@ function startRealtime(){
 
 /* 1분마다 데이터 다시 읽고, 자정이 지나면 날짜가 저절로 넘어간다 */
 setInterval(pull, 30*1000);   // SYSTEM 시간표는 30초마다 다시 읽는다(SYSTEM 쪽 캐시도 30초)
+/* 해가 바뀌는 순간(12/31 → 1/1 0시) 30초를 기다리지 않고 5초 안에 새 해 시간표를 읽는다(원장 12/5 · Codex R2) */
+let FY_SEEN = feedYear();
+function watchYear(){ const f = feedYear(); if (f !== FY_SEEN) { FY_SEEN = f; pull(); } }
+setInterval(watchYear, 5*1000);
 setInterval(()=>{ if(!PIN && shown && shown !== targetDate()) paint(); }, 20*1000);
 setInterval(()=>{ if(ok) paint(); }, 60*1000);   // 빨간 「지금」 선을 1분마다 옮긴다
 if(ROTATE) setInterval(()=>{ flip++; paint(); }, ROTATE*1000);
