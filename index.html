@@ -37,6 +37,10 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .bar .hol{font-size:20px;font-weight:800;background:#FBE7E7;color:#9B2C2C;padding:4px 12px}
 .bar .sp{flex:1}
 .bar .clk{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 과목 범례 — 위 띠 오른쪽(원장 12/5) */
+.bar .lgd{white-space:nowrap;flex:0 0 auto}
+.bar .lgd b{font-size:18px;font-weight:700;opacity:.8;margin-right:4px}
+.bar .lgd i{display:inline-block;font-style:normal;font-size:20px;font-weight:800;color:#fff;padding:3px 11px;margin-left:6px}
 .bar .tag{font-size:16px;font-weight:700;opacity:.75;white-space:nowrap}   /* 좁은 TV(1366)에서도 한 줄 — 넘치면 시험 띠가 먼저 잘림 */
 .bar .pv{font-size:20px;font-weight:800;background:#F3EADF;color:#8A5A0B;padding:4px 12px}
 /* 학교 시험 · 공휴일 띠 — 옛 복도 TV(tv.html)처럼 그날 어느 학교가 시험인지 위에 보인다(원장 12/5 「가독성은 옛 복도가 좋다」). 색은 SYSTEM 토큰 */
@@ -61,10 +65,10 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
    화면을 확대 · 축소하지 않고 TV 크기 그대로 꽉 채운다(글자는 화면 높이 기준 vh). */
 *,*::before,*::after{border-radius:0!important}
 .tv{display:grid;background:#fff;width:100%;--z:1}   /* --z = 글자 배율(원장 12/5 32인치 · 1366×768): ?zoom= 또는 칸이 넓으면 자동 */
-.tv .gh{height:calc(5.2vh*var(--z));display:flex;align-items:center;padding:0 calc(1.2vh*var(--z));font-size:calc(2.1vh*var(--z));font-weight:800;letter-spacing:-.02em;
+.tv .gh{height:calc(5.2vh*var(--z));display:flex;align-items:center;padding:0 calc(1.2vh*var(--z));font-size:calc(2.5vh*var(--z));font-weight:800;letter-spacing:-.02em;
         color:#fff;background:#26374A;border-right:2px solid #fff}
 .tv .gh.dc{background:#3A5A8C}
-.tv .gh small{font-size:calc(1.5vh*var(--z));font-weight:600;opacity:.8;margin-left:calc(.8vh*var(--z))}
+.tv .gh small{font-size:calc(1.8vh*var(--z));font-weight:700;opacity:.85;margin-left:calc(1vh*var(--z))}
 .tv .rh{height:calc(5.6vh*var(--z));display:flex;align-items:center;justify-content:center;font-size:calc(2.7vh*var(--z));font-weight:800;color:#1A1D21;
         background:#F8F9FA;border-bottom:2px solid #26374A;border-left:1px solid #E1E5E9;letter-spacing:-.03em}
 .tv .ax{position:relative;border-right:1px solid #E1E5E9;background:#fff}
@@ -96,6 +100,9 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .tv .b.off .n{text-decoration:line-through;color:#565D66}
 .tv .b.off .m,.tv .b.off .m.t{color:#565D66;font-weight:600}
 .tv .b.off .tg{background:#9B2C2C;color:#fff;border-color:#9B2C2C}
+/* 과목 표 — 칸에서 맨 먼저 읽히게 반 이름 앞에(원장 12/5 「다른 과목도 있다는 걸 알게」). 휴강 칸은 회색 */
+.tv .b .n .sj{display:inline-block;font-size:calc(1.75vh*var(--z));font-weight:800;line-height:1.35;letter-spacing:0;color:#fff;background:var(--sj);padding:0 calc(.6vh*var(--z));margin-right:calc(.6vh*var(--z));vertical-align:calc(.25vh*var(--z))}
+/* 휴강 칸도 과목 표는 과목 색 그대로(흰 글자 대비 7 이상, Codex R1) — 휴강은 빨간 「휴강」 표 · 취소선으로 알림 */
 .tv .b.live{box-shadow:inset 0 0 0 2px #1F4A36}
 .tv .b .tg.lv{background:#1F4A36;color:#fff;border-color:#1F4A36}
 .tv .b.sm .m.w{display:none}   /* 짧은 칸은 선생님 줄만 뺀다(시간 줄은 늘 남김) */
@@ -108,7 +115,8 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
     <span class="exs" id="bex"></span>
     <span class="sp"></span>
     <span class="pv" id="pv" hidden>2027 1월 시간표 미리보기</span>
-    <span class="tag" id="btag">다올105 강의실 시간표</span>
+    <span class="lgd" id="blg"></span>
+    <span class="tag" id="btag" hidden>다올105 강의실 시간표</span>
     <span class="clk" id="clk">--:--</span>
   </div>
   <div id="fit"><div id="inner"></div></div>
@@ -178,7 +186,7 @@ function assignDaySystem(day){
   return { items, unparsed: [] };
 }
 document.head.appendChild(Object.assign(document.createElement("style"), {textContent: DAOL_ROOM_GRID_CSS}));
-if (CAMPUS) document.getElementById("btag").textContent = CAMPUS + " 강의실 시간표";
+if (CAMPUS) { const bt = document.getElementById("btag"); bt.textContent = CAMPUS + " 강의실 시간표"; bt.hidden = false; }
 
 let shown = null, flip = 0;
 let live = false, pulling = false, again = false, ok = false;   // live: 실시간 연결됨
@@ -215,24 +223,37 @@ const TONE = {   // SYSTEM src/app/_ui/tokens.ts 과목 색(SUBJECT) 그대로
 const TONE_X = { tx: "#565D66", bg: "#F1F3F5", base: "#727A85", bd: "#E1E5E9" };   // 과목 없는 칸 — 테두리가 흰 바탕에서 보이게 한 단계 진한 회색(12/5)
 const mixHex = (a, b, k) => "#" + [1, 3, 5].map(i => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * k).toString(16).padStart(2, "0"); }).join("");
 const toneVars = s => { const o = TONE[s] || TONE_X; return `--tx:${o.tx};--bg:${o.bg};--base:${o.base};--bd:${o.bd};--fill:${mixHex(o.bg, o.base, 0.26)};--fl:${mixHex(o.bg, o.base, 0.2)};--fd:${mixHex(o.bg, o.base, 0.32)}`; };
+/* 과목 이름 — 반 과목 칸이나 직보의 과목 글자에서 국어 · 영어 · 수학 · 과학 중 처음 나오는 것(없으면 표 없음) */
+const SUBJECTS = ["국어", "영어", "수학", "과학"];
+const subjectOf = s => { const t = String(s || ""); let best = "", at = Infinity; SUBJECTS.forEach(k => { const i = t.indexOf(k); if (i >= 0 && i < at) { at = i; best = k; } }); return best; };
+/* 과목 표 바탕 — 과목 글자색(SYSTEM tx)을 20% 더 어둡게, 흰 글자 대비 7 이상 */
+const SJ_INK = {}; SUBJECTS.forEach(k => { SJ_INK[k] = mixHex(TONE[k].tx, "#000000", 0.2); });
+/* 과목 표가 맨 앞에 붙으니 반 이름에서 같은 과목 낱말만 뺀다(「중1 영어(월수금)」 → [영어] 「중1 (월수금)」) — 「통합과학 · 생명과학」처럼 낱말 안에 든 것은 그대로 */
+const dropSubject = (name, sj) => {
+  const n = String(name || "");
+  if (!sj) return n;
+  const out = n.split(" ").map(w => w === sj ? "" : w.indexOf(sj + "(") === 0 ? w.slice(sj.length) : w).filter(Boolean).join(" ");
+  return out || n;   // 과목 낱말만 있던 이름이면 그대로
+};
+document.getElementById("blg").innerHTML = `<b>과목</b>` + SUBJECTS.map(k => `<i style="background:${SJ_INK[k]}">${k}</i>`).join("");
 /* 특강 반 — 반 관리 「분류」(방학특강 …)나 반 이름에 「특강」(원장 12/5 「같은 수학 같은 강사라도 특강은 구분」) */
 const isSpecial = c => /특강/.test((c.kind || "") + " " + (c.course_name || ""));
 const cleanName = s => String(s || "").replace(/\s*\(\s*조교\s*\)|조교\s*/g, "").replace(/^\s*2\dY\s*/, "").replace(/\s*-\s*정규\s*$|\s*정규반?\s*$/, "").replace(/\s+/g, " ").trim();
 const hhmm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
 const ALWAYS = ["본관1", "본관2", "본관3", "스터디홀", "대치1", "대치2", "대치클리닉"];   // 늘 보이는 강의실(복도 · 상담실은 쓸 때만)
-function bigGridHTML(d, A){
+function bigGridHTML(d, A, z){
   const tbd = it => (it.c.sessions || []).some(s => s.dow === dowOf(d) && toMin(s.start) === it.s.start && !ROOM_KEYS.includes(s.room));
   const nowM = d === todayISO() ? (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })() : null;
   const blocks = [];
   A.items.forEach(it => {
     const live = !it.off && nowM != null && it.s.start <= nowM && nowM < it.s.end;
     const sp = !it.off && isSpecial(it.c);
-    blocks.push({ room: it.room, a: it.s.start, b: it.s.end, subj: it.c.subject, live, sp,
+    blocks.push({ room: it.room, a: it.s.start, b: it.s.end, subj: it.c.subject, sj: subjectOf(it.c.subject), live, sp,
       kind: it.off ? "off" : it.s.type === "정규" ? "les" : it.s.type === "신청" ? "opt" : "cl",
       name: cleanName(it.c.course_name), who: cleanName(it.c.teacher),
       tag: it.off ? "휴강" : live ? "지금 수업 중" : it.overridden ? "이날만 이 방" : it.s.type === "신청" ? "신청자만" : tbd(it) ? "교실 미정" : (it.s.type === "정규" ? "" : "클리닉") });
   });
-  (A.temps || []).forEach(b => blocks.push({ room: b.room, a: b.start, b: b.end, kind: "tmp", name: cleanName(b.name), who: cleanName(b.teacher || ""), tag: RM_tempLabel(b.type) }));
+  (A.temps || []).forEach(b => blocks.push({ room: b.room, a: b.start, b: b.end, kind: "tmp", sj: subjectOf(b.subj), name: cleanName(b.name), who: cleanName(b.teacher || ""), tag: RM_tempLabel(b.type) }));
   const inCampus = r => !CAMPUS || r.bldg === CAMPUS;
   const campusKeys = CLASS_ROOMS.filter(inCampus).map(r => r.key);
   const shown = blocks.filter(x => x.room && x.a != null && campusKeys.indexOf(x.room) >= 0);
@@ -243,25 +264,18 @@ function bigGridHTML(d, A){
   const to = shown.length ? Math.ceil(Math.max(...shown.map(x => x.b)) / 60) * 60 : 22 * 60;
   const hours = Math.max(1, (to - from) / 60);
   const vh = window.innerHeight / 100, box = document.getElementById("fit");
-  // 글자 배율: 칸 하나 폭 ÷ 같은 화면의 기본 7칸 폭 = 7 ÷ 칸 수 — 기본 7칸 이상이면 1(지금 그대로), 칸이 적으면(캠퍼스 하나) 최대 1.45
   const boxH = box ? box.clientHeight : window.innerHeight;
   // 1시간 높이 — 기본(배율 1)은 예전처럼 최소 36px, 배율을 키우면 최소값 없이 화면 안에 맞춘다(아래가 밀려 나가지 않게, Codex R1-1)
   const pxFor = zz => Math.max(zz > 1 ? 1 : 36, Math.floor((boxH - (5.2 * vh + 5.6 * vh) * zz - 4 - 2 * vh) / hours));
-  // 칸 높이 · 짧은 칸 여부 · 띠 줄 유무는 아래 그리기 규칙과 똑같이 셈(Codex R2-1) — 짧은 칸(선생님 줄 숨김) 기준: 배율을 키운 화면에서 표 줄이 있는 칸은 13vh, 그 밖은 11vh
+  // 짧은 칸(선생님 줄 숨김) 기준 — 배율을 키운 화면에서 표 줄이 있는 칸은 13vh, 그 밖은 11vh(기본 z = 1 은 예전 그대로)
   const hAt = (x, zz) => (x.b - x.a) / 60 * pxFor(zz) - 4;
   const smallAt = (x, zz) => hAt(x, zz) < (zz > 1 && (x.tag || x.sp) ? 13 : 11) * vh * zz;
-  // 반 이름 한 줄 + 시간 줄(+ 띠 줄)이 들어가는 높이 — 여백 1.8 + 이름 3.0 + 사이 .35 + 시간 2.35 ≈ 7.6vh, 띠 줄(표 · 짧지 않은 특강의 「특강」 띠) +2.8vh
-  const needAt = (x, zz) => (7.6 + (x.tag || (x.sp && !smallAt(x, zz)) ? 2.8 : 0)) * vh * zz;
-  // 자동 확대는 배율 1에서 이름 · 시간이 들어가던 칸이 키운 뒤에도 들어가는 만큼만(0.05 씩 낮춤, Codex R1-2). ?zoom= 으로 직접 준 배율은 그대로
-  const fitsAt = zz => shown.every(x => hAt(x, 1) < needAt(x, 1) || hAt(x, zz) >= needAt(x, zz));
-  let z = TEXT_ZOOM || Math.max(1, Math.min(1.45, 7 / Math.max(1, cols.length)));
-  if (!TEXT_ZOOM) while (z > 1 && !fitsAt(z)) z = Math.max(1, Math.round((z - 0.05) * 100) / 100);
-  const head = (5.2 * vh + 5.6 * vh) * z + 4;
+  z = z > 0 ? z : 1;
   const PX = pxFor(z);
   const H = hours * PX + 2 * vh;
   const lab = r => r.label.replace(/^대치더올\s*/, "");
   let html = `<div class="tv" style="--z:${z.toFixed(3)};grid-template-columns:${(7 * z).toFixed(2)}vh repeat(${cols.length},1fr)"><div class="gh" style="background:#fff"></div>`;
-  if (daol.length) html += `<div class="gh" style="grid-column:span ${daol.length}">다올105<small>미사</small></div>`;
+  if (daol.length) html += `<div class="gh" style="grid-column:span ${daol.length}">다올105<small>4층 본관</small></div>`;   // 다올105 = 청담프라자 4층(401~404호)
   if (dc.length) html += `<div class="gh dc" style="grid-column:span ${dc.length}">대치더올<small>수학 · 과학</small></div>`;
   html += `<div class="rh" style="border-left:none"></div>`;
   cols.forEach(r => html += `<div class="rh">${lab(r)}</div>`);
@@ -279,7 +293,7 @@ function bigGridHTML(d, A){
       // 특강은 늘 「특강」 띠(원장 12/5) — 짧은 칸은 줄을 늘리지 않게 시간 줄 뒤에 작은 표로(반 이름 줄은 정규 칸과 같고, 시간 줄은 한 줄 고정 — Codex R2-1 · R3)
       const tag = x.sp && !small ? "특강" + (x.tag ? " · " + x.tag : "") : x.tag;
       html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${x.sp ? "spc" : ""} ${small ? "sm" : ""}" style="${toneVars(x.subj)};top:${top}px;height:${h}px">` +
-        `<div class="n">${esc(x.name)}</div>` +
+        `<div class="n">${x.sj ? `<span class="sj" style="--sj:${SJ_INK[x.sj]}">${x.sj}</span>` : ""}${esc(dropSubject(x.name, x.sj))}</div>` +   // 과목이 칸에서 맨 먼저 읽히게(원장 12/5)
         (tag ? `<span class="tg ${x.live ? "lv" : x.sp && !small ? "sp" : ""}">${esc(tag)}</span>` : "") +
         `<div class="m t">${hhmm(x.a)}–${hhmm(x.b)}${x.sp && small ? ` <span class="spi">특강</span>` : ""}</div>` +
         (x.who ? `<div class="m w">${esc(x.who)} 선생님</div>` : "") + `</div>`;
@@ -308,10 +322,77 @@ function paint(){
   document.getElementById("bd").textContent = md(d);
   document.getElementById("bex").innerHTML = examBadgesHTML(d, hn);
   document.getElementById("bw").textContent = "(" + dowOf(d) + ")" + (d===todayISO() ? "" : d===addDays(todayISO(),1) ? " · 내일" : "");
-  document.getElementById("inner").innerHTML =
-    `<div class="sheet">${bigGridHTML(d, A)}</div>`;
+  const z = chooseZoom(EMBED, TEXT_ZOOM, () => autoZoom(zz => renderGrid(d, A, zz)));
+  renderGrid(d, A, z);
+  hideCutTeacher();
   shown = d;
-  fit(); setTimeout(fit, 120);
+  setTimeout(() => { fit(); hideCutTeacher(); }, 120);
+}
+/* 웹 글꼴(Pretendard)이 늦게 적용되면 글자 폭 · 높이가 바뀌므로 배율을 다시 잰다(Codex R2) */
+let FONT_T = null;
+// 읽기가 잠깐 실패해(ok = 거짓) 예전 시간표가 화면에 남아 있어도 다시 잰다(마지막으로 읽은 자료로 그림, Codex R3)
+function onFontsChanged(){ clearTimeout(FONT_T); FONT_T = setTimeout(() => { if (ok || document.querySelector(".tv")) paint(); }, 200); }
+if (document.fonts) {
+  try { if (document.fonts.ready) document.fonts.ready.then(onFontsChanged); } catch (e) {}
+  try { if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", onFontsChanged); } catch (e) {}
+}
+
+/* 배율 고르기 — SYSTEM 끼워 보기(?embed=1)는 ?zoom= 이 있어도 늘 배율 1(예전 그대로, Codex R1), 그 밖은 ?zoom= 값 또는 화면을 재서 자동 */
+function chooseZoom(embed, textZoom, auto){ return embed ? 1 : (textZoom || auto()); }
+/* 칸의 안쪽(테두리 안) 경계 — 칸은 overflow:hidden 이라 실제로 잘리는 선은 테두리 안쪽. 정수 clientHeight 대신 소수 좌표 − 테두리 두께로(Codex R3) */
+function innerBox(b){
+  const r = b.getBoundingClientRect(), cs = window.getComputedStyle(b);
+  return { bottom: r.bottom - (parseFloat(cs.borderBottomWidth) || 0), right: r.right - (parseFloat(cs.borderRightWidth) || 0) };
+}
+/* 칸 안에서 이 줄이 온전히 보이는가 — 줄 안 내용의 실제 범위(Range, 소수 좌표)로 잰다(Codex R1 · R2 · R3)
+   · 스스로 자르는 줄(overflow:hidden — 짧은 특강 시간 줄): 내용이 줄 상자 밖으로 넘치면 잘림
+   · 그 밖의 줄: 줄 상자와 내용 범위를 합친 아래 · 오른쪽이 칸 안쪽 경계 안이어야(1/100px 은 소수 계산 오차로 봄) */
+const FIT_EPS = 0.01;
+function lineFits(c, box){
+  const r = c.getBoundingClientRect(), cs = window.getComputedStyle(c);
+  const clips = cs.overflow === "hidden" || cs.overflowX === "hidden" || cs.overflowY === "hidden";
+  let cr = null;
+  try { const rg = document.createRange(); rg.selectNodeContents(c); cr = rg.getBoundingClientRect(); } catch (e) { cr = null; }
+  const has = !!cr && (cr.width > 0 || cr.height > 0);
+  if (clips && has && (cr.right > r.right + FIT_EPS || cr.bottom > r.bottom + FIT_EPS)) return false;
+  const bottom = clips || !has ? r.bottom : Math.max(r.bottom, cr.bottom), right = clips || !has ? r.right : Math.max(r.right, cr.right);
+  return bottom <= box.bottom + FIT_EPS && right <= box.right + FIT_EPS;
+}
+function renderGrid(d, A, z){
+  document.getElementById("inner").innerHTML = `<div class="sheet">${bigGridHTML(d, A, z)}</div>`;
+  fit();
+  return gridFit();
+}
+/* 지금 그린 그리드가 화면에 들어가는가 — 칸마다 보이는 줄(반 이름 · 표 · 시간 · 선생님)이 칸 안에 다 들어가는지 + 그리드 아래가 화면 안인지 */
+function gridFit(){
+  const tv = document.querySelector(".tv"), box = document.getElementById("fit");
+  if (!tv || !box) return null;
+  const cards = [].slice.call(tv.querySelectorAll(".b")).map(b => {
+    const box = innerBox(b);
+    // 반 이름 · 표 · 시간 줄이 칸 안에 다 들어가는지(선생님 줄은 안 들어가면 아래 hideCutTeacher 가 통째로 숨김)
+    return [].slice.call(b.children).every(c => c.offsetParent === null || /(^| )w( |$)/.test(c.className) || lineFits(c, box));
+  });
+  return { grid: tv.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom + 1, cards };
+}
+/* 칸 아래로 잘리는 선생님 줄은 반쯤 보이게 두지 않고 통째로 숨긴다 */
+function hideCutTeacher(){
+  [].slice.call(document.querySelectorAll(".tv .b .m.w")).forEach(w => {
+    const b = w.parentNode;
+    if (w.offsetParent !== null && !lineFits(w, innerBox(b))) w.style.display = "none";
+  });
+}
+/* 화면 크기에 맞춘 자동 확대(원장 12/5 「32인치에서도 읽히게」) — 배율 1에서 다 들어가던 칸이 키운 뒤에도 다 들어가는 가장 큰 배율(1 ~ 1.6, 0.02 단위 이분 탐색).
+   tryZ(z) 는 그 배율로 그려 보고 gridFit() 결과를 돌려준다. */
+const ZMAX = 1.6;
+function autoZoom(tryZ){
+  const base = tryZ(1);
+  if (!base) return 1;
+  // 키운 배율은 그리드가 반드시 화면 안(Codex R1) + 배율 1 에서 다 들어가던 칸은 그대로 다 들어가야
+  const ok = zz => { const f = tryZ(zz); return !!f && f.grid && f.cards.length === base.cards.length && f.cards.every((v, i) => v || !base.cards[i]); };
+  if (ok(ZMAX)) return ZMAX;
+  let lo = 1, hi = ZMAX;
+  while (hi - lo > 0.02) { const mid = Math.round((lo + hi) / 2 * 100) / 100; if (mid <= lo || mid >= hi) break; if (ok(mid)) lo = mid; else hi = mid; }
+  return lo;
 }
 
 /* 화면 크기에 맞춰 통째로 확대·축소 — TV 해상도가 뭐든 꽉 찬다 */
