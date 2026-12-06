@@ -239,19 +239,27 @@ document.getElementById("blg").innerHTML = `<b>과목</b>` + SUBJECTS.map(k => `
 /* 특강 반 — 반 관리 「분류」(방학특강 …)나 반 이름에 「특강」(원장 12/5 「같은 수학 같은 강사라도 특강은 구분」) */
 const isSpecial = c => /특강/.test((c.kind || "") + " " + (c.course_name || ""));
 const cleanName = s => String(s || "").replace(/\s*\(\s*조교\s*\)|조교\s*/g, "").replace(/^\s*2\dY\s*/, "").replace(/\s*-\s*정규\s*$|\s*정규반?\s*$/, "").replace(/\s+/g, " ").trim();
+/* 하루 화면에는 반 이름의 정규 요일 괄호를 뺀다 — 「미강고1 영어(목)」의 일요일 클리닉이 「(목)」으로 떠 헷갈림(원장 12/6). 같은 날 이름이 겹치는 반 0개 확인.
+   괄호 속 요일 가운데 하나라도 그 반의 실제 수업 요일이면 뺀다(「풍산고2 영어(목일)」은 SYSTEM 에 일요일 수업만 있음) — 요일 글자로 된 다른 낱말(예: 「(수)」가 수학 뜻)은 남게(Codex R2-2) */
+const dropDays = (s, days) => { const n = String(s || ""), have = new Set(days || []);
+  const out = n.replace(/\s*\(\s*([월화수목금토일]+(?:\s*[·,/]\s*[월화수목금토일]+)*)\s*\)/g, (m, g) => { const ds = g.replace(/[\s·,/]/g, "").split(""); return ds.some(x => have.has(x)) ? "" : m; });
+  return out.replace(/\s+/g, " ").trim() || n; };
 const hhmm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
 const ALWAYS = ["본관1", "본관2", "본관3", "스터디홀", "대치1", "대치2", "대치클리닉"];   // 늘 보이는 강의실(복도 · 상담실은 쓸 때만)
 function bigGridHTML(d, A, z){
   const tbd = it => (it.c.sessions || []).some(s => s.dow === dowOf(d) && toMin(s.start) === it.s.start && !ROOM_KEYS.includes(s.room));
   const nowM = d === todayISO() ? (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })() : null;
   const blocks = [];
+  // 클리닉 칸은 어떤 표시든 「클리닉」이 함께 보이게(원장 12/6 일요일 클리닉이 정규처럼 보임)
+  const tagOf = (it, live) => { const st = it.s.type, cl = st !== "정규" && st !== "신청", pre = t => cl ? "클리닉 · " + t : t;
+    return it.off ? pre("휴강") : live ? (cl ? "지금 클리닉 중" : "지금 수업 중") : it.overridden ? pre("이날만 이 방") : st === "신청" ? "신청자만" : tbd(it) ? pre("교실 미정") : (cl ? "클리닉" : ""); };
   A.items.forEach(it => {
     const live = !it.off && nowM != null && it.s.start <= nowM && nowM < it.s.end;
     const sp = !it.off && isSpecial(it.c);
     blocks.push({ room: it.room, a: it.s.start, b: it.s.end, subj: it.c.subject, sj: subjectOf(it.c.subject), live, sp,
       kind: it.off ? "off" : it.s.type === "정규" ? "les" : it.s.type === "신청" ? "opt" : "cl",
-      name: cleanName(it.c.course_name), who: cleanName(it.c.teacher),
-      tag: it.off ? "휴강" : live ? "지금 수업 중" : it.overridden ? "이날만 이 방" : it.s.type === "신청" ? "신청자만" : tbd(it) ? "교실 미정" : (it.s.type === "정규" ? "" : "클리닉") });
+      name: dropDays(cleanName(it.c.course_name), (it.c.sessions || []).map(x => x.dow)), who: cleanName(it.c.teacher),
+      tag: tagOf(it, live) });
   });
   (A.temps || []).forEach(b => blocks.push({ room: b.room, a: b.start, b: b.end, kind: "tmp", sj: subjectOf(b.subj), name: cleanName(b.name), who: cleanName(b.teacher || ""), tag: RM_tempLabel(b.type) }));
   const inCampus = r => !CAMPUS || r.bldg === CAMPUS;
