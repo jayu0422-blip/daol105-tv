@@ -183,7 +183,7 @@ function localFilter(rows, parts){
   return out;
 }
 function opsSrc(t){ try { let el = document.getElementById("opsSrc");
-  if(!el){ el = document.createElement("div"); el.id = "opsSrc"; el.style.cssText = "position:fixed;right:6px;bottom:4px;font-size:11px;color:#9aa3b2;z-index:99;pointer-events:none"; document.body.appendChild(el); }
+  if(!el){ el = document.createElement("div"); el.id = "opsSrc"; el.style.cssText = "position:fixed;right:10px;top:54px;font-size:10px;color:#8b97a8;z-index:99;pointer-events:none"; document.body.appendChild(el); }
   el.textContent = "일정 " + t; } catch(e){} }
 function getJSON(u){
   if(window.fetch) return fetch(u, { cache: "no-store" }).then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); });
@@ -346,7 +346,7 @@ function bigGridHTML(d, A, z){
   const H = hours * PX + 2 * vh;
   const lab = r => r.label.replace(/^대치더올\s*/, "");
   let html = `<div class="tv" style="--z:${z.toFixed(3)};grid-template-columns:${(7 * z).toFixed(2)}vh repeat(${cols.length},1fr)"><div class="gh" style="background:#fff"></div>`;
-  if (daol.length) html += `<div class="gh" style="grid-column:span ${daol.length}">다올105<small>4층 본관</small></div>`;   // 다올105 = 청담프라자 4층(401~404호)
+  if (daol.length) html += `<div class="gh" style="grid-column:span ${daol.length}">다올105<small>4층 본관</small><span id="fsHintSlot" style="margin-left:auto"></span></div>`;   // 다올105 = 청담프라자 4층(401~404호)
   if (dc.length) html += `<div class="gh dc" style="grid-column:span ${dc.length}">대치더올<small>수학 · 과학</small></div>`;
   html += `<div class="rh" style="border-left:none"></div>`;
   cols.forEach(r => html += `<div class="rh">${lab(r)}</div>`);
@@ -670,10 +670,11 @@ function fsHint(){
     if(!show) return;
     el = document.createElement("div"); el.id = "fsHint";
     el.textContent = "화면을 한 번 누르면 주소창이 사라져요";
-    el.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);background:#1B2A3A;color:#fff;font-size:15px;font-weight:700;padding:6px 14px;border-radius:999px;z-index:100;opacity:.92;pointer-events:none";
-    document.body.appendChild(el);
+    el.style.cssText = "display:inline-block;background:#fff;color:#1B2A3A;font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;white-space:nowrap;pointer-events:none";
   }
-  el.style.display = show ? "block" : "none";
+  const slot = document.getElementById("fsHintSlot");   // 다올105 줄 오른쪽 빈 곳(칸이 다시 그려지면 다시 넣는다) — 원장 「글씨 가려지는 것 0」
+  if(slot && el.parentNode !== slot) slot.appendChild(el);
+  el.style.display = show && slot ? "inline-block" : "none";
 }
 if(!EMBED){
   document.addEventListener("click", goFullscreen);
@@ -681,7 +682,7 @@ if(!EMBED){
   document.addEventListener("fullscreenchange", fsHint);
   document.addEventListener("webkitfullscreenchange", fsHint);
   fsHint();
-  setInterval(fsHint, 5000);
+  setInterval(fsHint, 2000);
 }
 
 window.__tvRT = startRealtime;
