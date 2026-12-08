@@ -158,7 +158,34 @@ if(EMBED){ document.documentElement.style.cursor="auto"; document.body.style.cur
 const BASEW = parseInt(P.get("w")||"1500",10) || 1500;   // 설계 폭
 
 const cfg = window.DAOL_CONFIG || {};
-const sb = (cfg.url && cfg.anonKey && window.supabase) ? window.supabase.createClient(cfg.url, cfg.anonKey) : null;
+/* 실시간 알림용 라이브러리 — 옛 TV 크롬에서는 supabase-js 가 안 돌 수 있어 실패해도 넘어간다 */
+let sbLive = null;
+try { sbLive = (cfg.url && cfg.anonKey && window.supabase) ? window.supabase.createClient(cfg.url, cfg.anonKey) : null; } catch (e) { sbLive = null; }
+/* 월간 일정 읽기는 라이브러리 없이 REST 로 — 원장 12/8 복도 TV 에 직보 · 휴강이 하나도 안 뜬 일(옛 브라우저에서 sb 가 비어 일정을 아예 안 읽음).
+   TV 는 읽기만 한다: from(표).select(칸).eq · gte · lte · order 만, 쓰기 함수는 없다. */
+function restReader(url, key){
+  if(!url || !key || !window.fetch) return null;
+  function q(table){
+    const parts = [];
+    const b = {
+      select: function(c){ parts.push("select=" + encodeURIComponent(c || "*")); return b; },
+      eq: function(k, v){ parts.push(encodeURIComponent(k) + "=eq." + encodeURIComponent(v)); return b; },
+      gte: function(k, v){ parts.push(encodeURIComponent(k) + "=gte." + encodeURIComponent(v)); return b; },
+      lte: function(k, v){ parts.push(encodeURIComponent(k) + "=lte." + encodeURIComponent(v)); return b; },
+      order: function(k){ parts.push("order=" + encodeURIComponent(k)); return b; },
+      then: function(ok, no){
+        const u = url.replace(/\/+$/, "") + "/rest/v1/" + encodeURIComponent(table) + "?" + parts.join("&");
+        return fetch(u, { cache: "no-store", headers: { apikey: key, Authorization: "Bearer " + key } })
+          .then(function(r){ return r.json().then(function(j){ return r.ok ? { data: j, error: null } : { data: null, error: j }; }); })
+          .catch(function(e){ return { data: null, error: e }; })
+          .then(ok, no);
+      }
+    };
+    return b;
+  }
+  return { from: q };
+}
+const sb = restReader(cfg.url, cfg.anonKey);
 const XO = window.DaolExamOps;
 const FEED_Q = P.get("feed") || "";
 const SYSTEM_FEED = /^http:\/\/(127\.0\.0\.1|localhost):\d+\/api\/ext\/hallway$/.test(FEED_Q) ? FEED_Q : "https://daol105-system-two.vercel.app/api/ext/hallway";
@@ -497,9 +524,9 @@ async function pull(){
 let rtTimer = null;
 function onChanged(){ clearTimeout(rtTimer); rtTimer = setTimeout(pull, 700); }   // 연달아 바뀌어도 한 번만
 function startRealtime(){
-  if(!sb || !sb.channel) return;
+  if(!sbLive || !sbLive.channel) return;
   try{
-    sb.channel("tv-live-" + Math.random().toString(36).slice(2,8))
+    sbLive.channel("tv-live-" + Math.random().toString(36).slice(2,8))
       .on("postgres_changes", {event:"*", schema:"public", table:"ops_calendar"}, onChanged)
       .subscribe(status => { live = (status === "SUBSCRIBED"); setDot(); });
   }catch(e){ live = false; setDot(); }
