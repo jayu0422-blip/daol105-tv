@@ -185,8 +185,11 @@ function localFilter(rows, parts){
 function opsSrc(t){ try { let el = document.getElementById("opsSrc");
   if(!el){ el = document.createElement("div"); el.id = "opsSrc"; el.style.cssText = "position:fixed;right:6px;bottom:4px;font-size:11px;color:#9aa3b2;z-index:99;pointer-events:none"; document.body.appendChild(el); }
   el.textContent = "일정 " + t; } catch(e){} }
+function getJSON(u){
+  if(window.fetch) return fetch(u, { cache: "no-store" }).then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); });
+  return new Promise(function(ok, no){ const x = new XMLHttpRequest(); x.open("GET", u); x.onload = function(){ try { if(x.status !== 200) throw new Error("http " + x.status); ok(JSON.parse(x.responseText)); } catch(e){ no(e); } }; x.onerror = function(){ no(new Error("xhr")); }; x.send(); });
+}
 function restReader(url, key){
-  if(!url || !key || !window.fetch) return null;
   function q(table){
     const parts = [];
     const b = {
@@ -196,14 +199,15 @@ function restReader(url, key){
       lte: function(k, v){ parts.push(encodeURIComponent(k) + "=lte." + encodeURIComponent(v)); return b; },
       order: function(k){ parts.push("order=" + encodeURIComponent(k)); return b; },
       then: function(ok, no){
-        const u = url.replace(/\/+$/, "") + "/rest/v1/" + encodeURIComponent(table) + "?" + parts.join("&");
-        const live = timed(fetch(u, { cache: "no-store", headers: { apikey: key, Authorization: "Bearer " + key } }), 8000)
-          .then(function(r){ return r.json().then(function(j){ if(!r.ok || !Array.isArray(j)) throw new Error("rest"); return j; }); });
-        /* 2026-12-08 원장 「새로고침해도 똑같다」: 복도 TV 가 일정 서버에 못 닿는 경우가 있어 같은 주소(GitHub)의 일정 사본 ops.json 으로 바로 넘어간다(5분마다 새로 씀). */
+        const u = String(url || "").replace(/\/+$/, "") + "/rest/v1/" + encodeURIComponent(table) + "?" + parts.join("&");
+        const live = (url && key && window.fetch)
+          ? timed(fetch(u, { cache: "no-store", headers: { apikey: key, Authorization: "Bearer " + key } })
+              .then(function(r){ return r.json().then(function(j){ if(!r.ok || !Array.isArray(j)) throw new Error("rest"); return j; }); }), 8000)
+          : Promise.reject(new Error("no-live"));
+        /* 2026-12-08 원장 「새로고침해도 똑같다」: 복도 TV 가 일정 서버에 못 닿는 경우가 있어 같은 주소(GitHub)의 일정 사본 ops.json 으로 바로 넘어간다. */
         return live.then(function(j){ opsSrc("실시간"); return { data: j, error: null }; }, function(){
-          return timed(fetch("ops.json?t=" + Date.now(), { cache: "no-store" }), 10000)
-            .then(function(r){ return r.json(); })
-            .then(function(o){ opsSrc("사본 " + (o.at || "")); return { data: localFilter(table === "ops_calendar" ? (o.rows || []) : [], parts), error: null }; })
+          return timed(getJSON("ops.json?t=" + Date.now()), 10000)
+            .then(function(o){ if(!o || !Array.isArray(o.rows)) throw new Error("snap"); opsSrc("사본 " + (o.at || "")); return { data: localFilter(table === "ops_calendar" ? o.rows : [], parts), error: null }; })
             .catch(function(e){ opsSrc("못 읽음"); return { data: null, error: e }; });
         }).then(ok, no);
       }
