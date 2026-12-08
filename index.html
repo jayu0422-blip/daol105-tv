@@ -182,9 +182,26 @@ function localFilter(rows, parts){
   if(ord){ out.sort(function(a, b){ const x = String(a[ord] || ""), y = String(b[ord] || ""); return x < y ? -1 : x > y ? 1 : 0; }); }
   return out;
 }
-function opsSrc(t){ try { let el = document.getElementById("opsSrc");
-  if(!el){ el = document.createElement("div"); el.id = "opsSrc"; el.style.cssText = "position:fixed;right:10px;top:54px;font-size:10px;color:#8b97a8;z-index:99;pointer-events:none"; document.body.appendChild(el); }
-  el.textContent = "일정 " + t; } catch(e){} }
+let OPS_SRC_TEXT = "";
+function opsSrc(t){ OPS_SRC_TEXT = "일정 " + t; try { placeOpsSrc(); } catch(e){} }
+/* 머리 줄(.gh) 안 오른쪽 끝에 칸을 만든다 — 시간표가 다시 그려지면 새 머리 줄에 다시 만든다. which: first | last */
+function headSlot(which, id){
+  const hs = document.querySelectorAll(".tv .gh");
+  if(!hs.length) return null;
+  const h = which === "last" ? hs[hs.length - 1] : hs[0];
+  let sp = document.getElementById(id);
+  if(!sp || sp.parentNode !== h){ if(sp && sp.parentNode) sp.parentNode.removeChild(sp); sp = document.createElement("span"); sp.id = id; sp.style.cssText = "margin-left:auto;display:inline-flex;align-items:center"; h.appendChild(sp); }
+  return sp;
+}
+function placeOpsSrc(){
+  if(!OPS_SRC_TEXT) return;
+  const slot = headSlot("last", "opsSrcSlot");
+  if(!slot) return;
+  let el = document.getElementById("opsSrc");
+  if(!el){ el = document.createElement("span"); el.id = "opsSrc"; el.style.cssText = "font-size:11px;font-weight:600;opacity:.6;margin-left:10px;white-space:nowrap;pointer-events:none"; }
+  if(el.parentNode !== slot) slot.appendChild(el);
+  el.textContent = OPS_SRC_TEXT;
+}
 function getJSON(u){
   if(window.fetch) return fetch(u, { cache: "no-store" }).then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); });
   return new Promise(function(ok, no){ const x = new XMLHttpRequest(); x.open("GET", u); x.onload = function(){ try { if(x.status !== 200) throw new Error("http " + x.status); ok(JSON.parse(x.responseText)); } catch(e){ no(e); } }; x.onerror = function(){ no(new Error("xhr")); }; x.send(); });
@@ -346,7 +363,7 @@ function bigGridHTML(d, A, z){
   const H = hours * PX + 2 * vh;
   const lab = r => r.label.replace(/^대치더올\s*/, "");
   let html = `<div class="tv" style="--z:${z.toFixed(3)};grid-template-columns:${(7 * z).toFixed(2)}vh repeat(${cols.length},1fr)"><div class="gh" style="background:#fff"></div>`;
-  if (daol.length) html += `<div class="gh" style="grid-column:span ${daol.length}">다올105<small>4층 본관</small><span id="fsHintSlot" style="margin-left:auto"></span></div>`;   // 다올105 = 청담프라자 4층(401~404호)
+  if (daol.length) html += `<div class="gh" style="grid-column:span ${daol.length}">다올105<small>4층 본관</small></div>`;   // 다올105 = 청담프라자 4층(401~404호)
   if (dc.length) html += `<div class="gh dc" style="grid-column:span ${dc.length}">대치더올<small>수학 · 과학</small></div>`;
   html += `<div class="rh" style="border-left:none"></div>`;
   cols.forEach(r => html += `<div class="rh">${lab(r)}</div>`);
@@ -445,6 +462,7 @@ function lineFits(c, box){
 }
 function renderGrid(d, A, z){
   document.getElementById("inner").innerHTML = `<div class="sheet">${bigGridHTML(d, A, z)}</div>`;
+  try { fsHint(); placeOpsSrc(); } catch(e){}
   fit();
   return gridFit();
 }
@@ -672,7 +690,7 @@ function fsHint(){
     el.textContent = "화면을 한 번 누르면 주소창이 사라져요";
     el.style.cssText = "display:inline-block;background:#fff;color:#1B2A3A;font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;white-space:nowrap;pointer-events:none";
   }
-  const slot = document.getElementById("fsHintSlot");   // 다올105 줄 오른쪽 빈 곳(칸이 다시 그려지면 다시 넣는다) — 원장 「글씨 가려지는 것 0」
+  const slot = headSlot("first", "fsHintSlot");   // 첫 머리 줄(다올105, 대치더올만 보는 화면이면 대치더올) 오른쪽 빈 곳 — 원장 「글씨 가려지는 것 0」
   if(slot && el.parentNode !== slot) slot.appendChild(el);
   el.style.display = show && slot ? "inline-block" : "none";
 }
