@@ -659,9 +659,29 @@ function goFullscreen(){
     if(r && r.catch) r.catch(()=>{});
   }catch(e){}
 }
+/* 원장 12/8 「주소 안 뜨는 방식」: 주소창이 보이는 동안엔 위쪽 가운데에 「한 번 누르면 주소창이 사라져요」 안내를 띄우고, 전체 화면이면 숨긴다.
+   홈 화면 아이콘(앱)으로 열면 처음부터 전체 화면이라 안내가 안 보인다. */
+function appMode(){ try { return window.matchMedia && (matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches); } catch(e){ return false; } }
+function fsHint(){
+  if(EMBED) return;
+  let el = document.getElementById("fsHint");
+  const show = !inFullscreen() && !appMode();
+  if(!el){
+    if(!show) return;
+    el = document.createElement("div"); el.id = "fsHint";
+    el.textContent = "화면을 한 번 누르면 주소창이 사라져요";
+    el.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);background:#1B2A3A;color:#fff;font-size:15px;font-weight:700;padding:6px 14px;border-radius:999px;z-index:100;opacity:.92;pointer-events:none";
+    document.body.appendChild(el);
+  }
+  el.style.display = show ? "block" : "none";
+}
 if(!EMBED){
   document.addEventListener("click", goFullscreen);
   document.addEventListener("keydown", goFullscreen);
+  document.addEventListener("fullscreenchange", fsHint);
+  document.addEventListener("webkitfullscreenchange", fsHint);
+  fsHint();
+  setInterval(fsHint, 5000);
 }
 
 window.__tvRT = startRealtime;
