@@ -691,8 +691,12 @@ function fsHint(){
     el.style.cssText = "display:inline-block;background:#fff;color:#1B2A3A;font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;white-space:nowrap;pointer-events:none";
   }
   const slot = headSlot("first", "fsHintSlot");   // 첫 머리 줄(다올105, 대치더올만 보는 화면이면 대치더올) 오른쪽 빈 곳 — 원장 「글씨 가려지는 것 0」
-  if(slot && el.parentNode !== slot) slot.appendChild(el);
-  el.style.display = show && slot ? "inline-block" : "none";
+  if(slot){ if(el.parentNode !== slot) slot.appendChild(el); el.style.position = ""; el.style.left = ""; el.style.bottom = ""; el.style.transform = ""; }
+  else {   // 시간표가 아직 안 그려졌거나 못 읽은 동안(머리 줄 없음): 빈 화면 아래 가운데에 띄운다(가릴 글씨 없음)
+    if(el.parentNode !== document.body) document.body.appendChild(el);
+    el.style.position = "fixed"; el.style.left = "50%"; el.style.bottom = "16px"; el.style.transform = "translateX(-50%)";
+  }
+  el.style.display = show ? "inline-block" : "none";
 }
 if(!EMBED){
   document.addEventListener("click", goFullscreen);
