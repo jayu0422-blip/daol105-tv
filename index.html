@@ -186,11 +186,11 @@ let OPS_SRC_TEXT = "";
 function opsSrc(t){ OPS_SRC_TEXT = "일정 " + t; try { placeOpsSrc(); } catch(e){} }
 /* 머리 줄(.gh) 안 오른쪽 끝에 칸을 만든다 — 시간표가 다시 그려지면 새 머리 줄에 다시 만든다. which: first | last */
 function headSlot(which, id){
-  const hs = document.querySelectorAll(".tv .gh");
+  const hs = Array.prototype.slice.call(document.querySelectorAll(".tv .gh"), 1);   // 첫 칸은 시간 열 위 빈 칸이라 빼고, 캠퍼스 머리글에만
   if(!hs.length) return null;
   const h = which === "last" ? hs[hs.length - 1] : hs[0];
   let sp = document.getElementById(id);
-  if(!sp || sp.parentNode !== h){ if(sp && sp.parentNode) sp.parentNode.removeChild(sp); sp = document.createElement("span"); sp.id = id; sp.style.cssText = "margin-left:auto;display:inline-flex;align-items:center"; h.appendChild(sp); }
+  if(!sp || sp.parentNode !== h){ if(sp && sp.parentNode) sp.parentNode.removeChild(sp); sp = document.createElement("span"); sp.id = id; sp.style.cssText = "margin-left:auto;display:inline-flex;align-items:center;min-width:0;overflow:hidden"; h.appendChild(sp); }
   return sp;
 }
 function placeOpsSrc(){
