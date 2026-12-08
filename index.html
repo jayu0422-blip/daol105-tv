@@ -128,7 +128,8 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 </div>
 <div id="dot" title="데이터 연결 상태"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 실시간 알림 라이브러리는 async — 받는 게 늦거나 실패해도 시간표 · 일정 읽기를 막지 않는다(Codex 12/8). 다 받으면 startRealtime 을 다시 부른다 -->
+<script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.__tvRT && window.__tvRT()"></script>
 <script src="https://jayu0422-blip.github.io/daol-timetable/config.js"></script>
 <script src="https://jayu0422-blip.github.io/daol-timetable/schedule-cal.js"></script>
 <script src="https://jayu0422-blip.github.io/daol-timetable/exam-ops.js"></script>
@@ -160,7 +161,11 @@ const BASEW = parseInt(P.get("w")||"1500",10) || 1500;   // 설계 폭
 const cfg = window.DAOL_CONFIG || {};
 /* 실시간 알림용 라이브러리 — 옛 TV 크롬에서는 supabase-js 가 안 돌 수 있어 실패해도 넘어간다 */
 let sbLive = null;
-try { sbLive = (cfg.url && cfg.anonKey && window.supabase) ? window.supabase.createClient(cfg.url, cfg.anonKey) : null; } catch (e) { sbLive = null; }
+function makeLive(){
+  if(sbLive) return sbLive;
+  try { sbLive = (cfg.url && cfg.anonKey && window.supabase && window.supabase.createClient) ? window.supabase.createClient(cfg.url, cfg.anonKey) : null; } catch (e) { sbLive = null; }
+  return sbLive;
+}
 /* 월간 일정 읽기는 라이브러리 없이 REST 로 — 원장 12/8 복도 TV 에 직보 · 휴강이 하나도 안 뜬 일(옛 브라우저에서 sb 가 비어 일정을 아예 안 읽음).
    TV 는 읽기만 한다: from(표).select(칸).eq · gte · lte · order 만, 쓰기 함수는 없다. */
 function restReader(url, key){
@@ -523,8 +528,12 @@ async function pull(){
    끊기거나 오류면 live=false 로 돌아가 아래의 1분 다시 읽기가 그대로 맡는다. */
 let rtTimer = null;
 function onChanged(){ clearTimeout(rtTimer); rtTimer = setTimeout(pull, 700); }   // 연달아 바뀌어도 한 번만
+let rtStarted = false;
 function startRealtime(){
-  if(!sbLive || !sbLive.channel) return;
+  if(rtStarted) return;
+  makeLive();
+  if(!sbLive || !sbLive.channel) return;   // 라이브러리가 아직이면 onload(__tvRT)에서 다시 부른다
+  rtStarted = true;
   try{
     sbLive.channel("tv-live-" + Math.random().toString(36).slice(2,8))
       .on("postgres_changes", {event:"*", schema:"public", table:"ops_calendar"}, onChanged)
@@ -629,6 +638,7 @@ if(!EMBED){
   document.addEventListener("keydown", goFullscreen);
 }
 
+window.__tvRT = startRealtime;
 startRealtime();
 pull();
 </script>
