@@ -18,9 +18,8 @@ def main():
     url = re.search(r'url:\s*"([^"]+)"', cfg).group(1).rstrip("/")
     key = re.search(r'anonKey:\s*"([^"]+)"', cfg).group(1)
     kst = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
-    lo = (kst - datetime.timedelta(days=45)).strftime("%Y-%m-%d")
-    hi = (kst + datetime.timedelta(days=75)).strftime("%Y-%m-%d")
-    q = f"{url}/rest/v1/ops_calendar?select=*&kind=eq.memo&d=gte.{lo}&d=lte.{hi}&order=d"
+    # 날짜로 자르지 않는다(TV 가 보는 달 앞뒤 범위를 사본이 모두 덮게) — Codex 12/8 R2
+    q = f"{url}/rest/v1/ops_calendar?select=*&kind=eq.memo&order=d"
     rows = json.loads(get(q, {"apikey": key, "Authorization": "Bearer " + key}))
     if not isinstance(rows, list):
         sys.exit("ops_calendar 응답 모양이 다름")
