@@ -332,7 +332,7 @@ function bigGridHTML(d, A, z){
   const blocks = [];
   // 클리닉 칸은 어떤 표시든 「클리닉」이 함께 보이게(원장 12/6 일요일 클리닉이 정규처럼 보임)
   const tagOf = (it, live) => { const st = it.s.type, cl = st !== "정규" && st !== "신청", pre = t => cl ? "클리닉 · " + t : t;
-    return it.off ? pre("휴강") : live ? (cl ? "지금 클리닉 중" : "지금 수업 중") : it.overridden ? pre("이날만 이 방") : st === "신청" ? "신청자만" : tbd(it) ? pre("교실 미정") : (cl ? "클리닉" : ""); };
+    return it.off ? pre("휴강") : live ? (cl ? "지금 클리닉 중" : "지금 수업 중") : it.timeChanged ? pre("오늘만 시간 바뀜") : it.overridden ? pre("이날만 이 방") : st === "신청" ? "신청자만" : tbd(it) ? pre("교실 미정") : (cl ? "클리닉" : ""); };
   A.items.forEach(it => {
     const live = !it.off && nowM != null && it.s.start <= nowM && nowM < it.s.end;
     const sp = !it.off && isSpecial(it.c);
@@ -646,6 +646,9 @@ if(!EMBED) setInterval(async ()=>{
     DAILY_FIRST = 0; DAILY_FOR = "";
     setLastDaily(key);
     if(t && BOOT_SRC && t !== BOOT_SRC){
+      /* 원장 12/17 「또 전체 화면이 풀렸다」: 브라우저 전체 화면은 새로고침하면 풀리고 누르기 전엔 다시 못 켠다.
+         누르기로 켠 전체 화면이면 새 코드 받기를 미루고 자료만 다시 읽는다 — 시간표 자료는 실시간이라 그대로 맞다. */
+      if(inFullscreen()){ pull(); return; }   // 앱(홈 화면 아이콘)으로 연 화면은 fullscreenElement 가 없어 그대로 새로고침된다 — 새로고침해도 앱은 전체 화면 유지(Codex R1)
       if(dailyDone(key)) location.reload();   // 완료 날짜가 실제로 다시 읽힐 때만 새로고침(같은 날 되풀이 막기)
       else pull();
       return;
