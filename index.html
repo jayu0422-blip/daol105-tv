@@ -98,7 +98,8 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .tv .b.tmp{background:#E9D9C5;background-image:repeating-linear-gradient(135deg,#E9D9C5 0,#E9D9C5 1.2vh,#DABF9C 1.2vh,#DABF9C 2.4vh);border:2px solid #B07A2E;color:#8A5A0B}   /* 직보 · 보강 · 설명회 = 줄무늬(옛 TV 처럼 한눈에) */
 .tv .b{z-index:2}
 .tv .b.nr{padding:calc(.6vh*var(--z)) calc(.6vh*var(--z)) calc(.6vh*var(--z)) calc(.9vh*var(--z))}   /* 옆으로 나눠 선 좁은 칸(원장 12/8) */
-.tv .b .n,.tv .b .m{overflow-wrap:anywhere}
+.tv .b .m{overflow-wrap:anywhere}
+.tv .b .n{word-break:keep-all;overflow-wrap:normal}   /* 반 · 학교 이름은 낱말 단위로만 줄바꿈 — 「미사/고2」 「미/사강변고」 「풍/산고」 끊김 막기(원장 12/19 05시). 낱말이 칸보다 넓으면 끊지 않고 shrinkCut 이 칸 글자를 줄인다(넘친 폭을 lineFits 가 잼) */
 .tv .b .n .tg{display:inline-block;vertical-align:middle;letter-spacing:0}
 /* 휴강 = 칸은 흐리게(원장 12/5 「휴강은 아래로 깔고 흐리게」) — 투명도 대신 옅은 색으로 칠해 빨간 「휴강」 표는 또렷하게(옛 TV 「· 휴강」 빨간 글자처럼) */
 .tv .b.off{z-index:1;background:#F1F3F5;border:1px dashed #98A0AA;color:#565D66}
@@ -140,6 +141,8 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 const GRADE_ORDER = ["중1","중2","중3","중등공통","고1","고2","고3/수능"];
 let DATA = [];
 const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+// 「청아고·풍산고」처럼 가운뎃점 · 빗금으로 이은 이름은 그 뒤에서만 줄을 바꿀 수 있게(keep-all 이라 낱말 안에서는 안 끊김) — esc 한 글에만 쓴다(원장 12/19 05시)
+const brk = s => String(s).replace(/([·/])/g, "$1<wbr>");
 const DOW = ["일","월","화","수","목","금","토"];
 const dowOf = d => { const p=d.split("-").map(Number); return DOW[new Date(p[0],p[1]-1,p[2]).getDay()]; };
 const md = d => (+d.slice(5,7))+"/"+(+d.slice(8,10));
@@ -393,7 +396,7 @@ function bigGridHTML(d, A, z){
       const inTag = n > 1 && x.kind === "off" && !!tag;   // 좁은 휴강 칸은 「휴강」 표를 반 이름 줄에 붙여 한 줄 아낀다(원장 12/8)
       const side = n > 1 ? `;left:calc(${(i / n * 100).toFixed(3)}% + .3vh*var(--z));right:auto;width:calc(${(100 / n).toFixed(3)}% - .6vh*var(--z))` : "";
       html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${x.sp ? "spc" : ""} ${small ? "sm" : ""} ${n > 1 ? "nr" : ""}"${x.many ? ' data-many="1"' : ""} style="${toneVars(x.subj)};top:${top}px;height:${h}px${side}">` +
-        `<div class="n">${x.sj ? `<span class="sj" style="--sj:${SJ_INK[x.sj]}">${x.sj}</span>` : ""}${esc(dropSubject(x.name, x.sj))}${inTag ? ` <span class="tg">${esc(tag)}</span>` : ""}</div>` +   // 과목이 칸에서 맨 먼저 읽히게(원장 12/5)
+        `<div class="n">${x.sj ? `<span class="sj" style="--sj:${SJ_INK[x.sj]}">${x.sj}</span>` : ""}${brk(esc(dropSubject(x.name, x.sj)))}${inTag ? ` <span class="tg">${esc(tag)}</span>` : ""}</div>` +   // 과목이 칸에서 맨 먼저 읽히게(원장 12/5)
         (tag && !inTag ? `<span class="tg ${x.live ? "lv" : x.sp && !small ? "sp" : ""}">${esc(tag)}</span>` : "") +
         `<div class="m t">${hhmm(x.a)}–${hhmm(x.b)}${x.sp && small ? ` <span class="spi">특강</span>` : ""}</div>` +
         (x.who ? `<div class="m w">${esc(x.who)}${n > 1 ? "T" : " 선생님"}</div>` : "") + `</div>`;   // 옆으로 나눈 좁은 칸은 「○○T」로 짧게(원장 12/8 글씨 안 가려지게)
