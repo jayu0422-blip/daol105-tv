@@ -336,6 +336,7 @@ function bigGridHTML(d, A, z){
   const tagOf = (it, live) => { const st = it.s.type, cl = st !== "정규" && st !== "신청", pre = t => cl ? "클리닉 · " + t : t;
     return it.off ? pre("휴강") : live ? (cl ? "지금 클리닉 중" : "지금 수업 중") : it.timeChanged ? pre("오늘만 시간 바뀜") : it.overridden ? pre("이날만 이 방") : st === "신청" ? "신청자만" : tbd(it) ? pre("교실 미정") : (cl ? "클리닉" : ""); };
   A.items.forEach(it => {
+    if (it.hideOnTv) return;   // 폐강처럼 TV 에서 칸째 빼기로 한 휴강(휴강 줄 hideOnTv, 원장 12/19 01시 「미사고1영어 클리닉은 없애줘 폐강이라」)
     const live = !it.off && nowM != null && it.s.start <= nowM && nowM < it.s.end;
     const sp = !it.off && isSpecial(it.c);
     blocks.push({ room: it.room, a: it.s.start, b: it.s.end, subj: it.c.subject, sj: subjectOf(it.c.subject), live, sp,
