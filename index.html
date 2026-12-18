@@ -112,6 +112,7 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .tv .b .tg.lv{background:#1F4A36;color:#fff;border-color:#1F4A36}
 .tv .b.sm .m.w{display:none}   /* 짧은 칸은 선생님 줄만 뺀다(시간 줄은 늘 남김) */
 .tv .b.sm[data-many] .m.w{display:block}   /* 단, 설명회처럼 여러 선생님 칸은 선생님 줄이 핵심 — 남기고 「학원 행사」 표를 먼저 뺀다(원장 12/19 01시, shrinkCut) */
+.tv .b[data-many] .m.w{word-break:keep-all}   /* 이름 중간(「이종/민」)에서 줄이 바뀌지 않게 — 이름 단위로 넘김(원장 12/19 01:4x 이종민 추가)*/
 </style>
 </head>
 <body>
