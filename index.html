@@ -111,6 +111,7 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .tv .b.live{box-shadow:inset 0 0 0 2px #1F4A36}
 .tv .b .tg.lv{background:#1F4A36;color:#fff;border-color:#1F4A36}
 .tv .b.sm .m.w{display:none}   /* 짧은 칸은 선생님 줄만 뺀다(시간 줄은 늘 남김) */
+.tv .b.sm[data-many] .m.w{display:block}   /* 단, 설명회처럼 여러 선생님 칸은 선생님 줄이 핵심 — 남기고 「학원 행사」 표를 먼저 뺀다(원장 12/19 01시, shrinkCut) */
 </style>
 </head>
 <body>
@@ -341,7 +342,7 @@ function bigGridHTML(d, A, z){
       name: dropDays(cleanName(it.c.course_name), (it.c.sessions || []).map(x => x.dow)), who: cleanName(it.c.teacher),
       tag: tagOf(it, live) });
   });
-  (A.temps || []).forEach(b => blocks.push({ room: b.room, a: b.start, b: b.end, kind: "tmp", sj: subjectOf(b.subj), name: cleanName(b.name), who: cleanName(b.teachers || b.teacher || ""), tag: RM_tempLabel(b.type) }));   // 설명회처럼 여러 선생님이면 「윤재영 · 김영하 · 임결 선생님」(원장 12/19 01시, 일정 줄 body.teachers)
+  (A.temps || []).forEach(b => blocks.push({ room: b.room, a: b.start, b: b.end, kind: "tmp", sj: subjectOf(b.subj), name: cleanName(b.name), who: cleanName(b.teachers || b.teacher || ""), many: !!b.teachers, tag: RM_tempLabel(b.type) }));   // 설명회처럼 여러 선생님이면 「윤재영 · 김영하 · 임결 선생님」(원장 12/19 01시, 일정 줄 body.teachers)
   const inCampus = r => !CAMPUS || r.bldg === CAMPUS;
   const campusKeys = CLASS_ROOMS.filter(inCampus).map(r => r.key);
   const shown = blocks.filter(x => x.room && x.a != null && campusKeys.indexOf(x.room) >= 0);
@@ -389,7 +390,7 @@ function bigGridHTML(d, A, z){
       const n = lanes.get(x) || 1, i = lane.get(x) || 0;
       const inTag = n > 1 && x.kind === "off" && !!tag;   // 좁은 휴강 칸은 「휴강」 표를 반 이름 줄에 붙여 한 줄 아낀다(원장 12/8)
       const side = n > 1 ? `;left:calc(${(i / n * 100).toFixed(3)}% + .3vh*var(--z));right:auto;width:calc(${(100 / n).toFixed(3)}% - .6vh*var(--z))` : "";
-      html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${x.sp ? "spc" : ""} ${small ? "sm" : ""} ${n > 1 ? "nr" : ""}" style="${toneVars(x.subj)};top:${top}px;height:${h}px${side}">` +
+      html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${x.sp ? "spc" : ""} ${small ? "sm" : ""} ${n > 1 ? "nr" : ""}"${x.many ? ' data-many="1"' : ""} style="${toneVars(x.subj)};top:${top}px;height:${h}px${side}">` +
         `<div class="n">${x.sj ? `<span class="sj" style="--sj:${SJ_INK[x.sj]}">${x.sj}</span>` : ""}${esc(dropSubject(x.name, x.sj))}${inTag ? ` <span class="tg">${esc(tag)}</span>` : ""}</div>` +   // 과목이 칸에서 맨 먼저 읽히게(원장 12/5)
         (tag && !inTag ? `<span class="tg ${x.live ? "lv" : x.sp && !small ? "sp" : ""}">${esc(tag)}</span>` : "") +
         `<div class="m t">${hhmm(x.a)}–${hhmm(x.b)}${x.sp && small ? ` <span class="spi">특강</span>` : ""}</div>` +
@@ -489,7 +490,9 @@ function shrinkCut(){
     let k = 1;
     const shrinkTo = lo => { while (!fits() && k - 0.05 >= lo - 1e-9) { k -= 0.05; b.style.setProperty("--z", (z0 * k).toFixed(3)); } };
     const drop = sel => { if (!fits()) { const e = b.querySelector(sel); if (e) e.style.display = "none"; } };
-    shrinkTo(0.45); drop(".m.w"); shrinkTo(SHRINK_MIN); drop(":scope > .tg");
+    // 여러 선생님 칸(설명회 · 행사, data-many)은 선생님 줄이 이 칸의 핵심이라 「학원 행사」 표를 먼저 빼고 선생님 줄은 맨 나중에(원장 12/19 01시)
+    if (b.dataset.many) { shrinkTo(0.45); drop(":scope > .tg"); shrinkTo(SHRINK_MIN); drop(".m.w"); }
+    else { shrinkTo(0.45); drop(".m.w"); shrinkTo(SHRINK_MIN); drop(":scope > .tg"); }
   });
 }
 /* 칸 아래로 잘리는 선생님 줄은 반쯤 보이게 두지 않고 통째로 숨긴다 */
