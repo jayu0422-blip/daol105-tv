@@ -537,7 +537,7 @@ function fit(){
   inner.style.left = Math.max(0, (box.clientWidth - w*k) / 2) + "px";
   inner.style.top  = Math.max(0, (box.clientHeight - h*k) / 2) + "px";
 }
-addEventListener("resize", ()=>{ if(ok) paint(); else fit(); });
+addEventListener("resize", ()=>{ if(ok || document.querySelector(".tv")) paint(); else fit(); });   // 읽기가 잠깐 실패해 예전 시간표가 남아 있어도 다시 그려 이름 줄을 다시 맞춤(글꼴 바뀜과 같게, Codex 12/19)
 
 async function pull(){
   if(pulling){ again = true; return; }
