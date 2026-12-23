@@ -251,12 +251,24 @@ const toMin = t => { const m = /(\d{1,2}):(\d{2})/.exec(t || ""); return m ? (+m
 /* SYSTEM 반 → 이 화면이 쓰던 강좌 모양. 강의실은 SYSTEM 값 그대로, 「미정」만 예전 자동 배정 규칙으로 빈 방을 추천한다. */
 function fromSystem(classes){
   return classes.map(c => ({ id: c.id, course_name: String(c.name || "").replace(/^\s*2\dY\s*/, ""), teacher: c.teacher || "",
-    subject: c.subject || "", grade: c.grade || "", kind: c.kind || "", target_school: "", schedule_text: "", room_overrides: {}, sessions: c.sessions || [] }));
+    subject: c.subject || "", grade: c.grade || "", kind: c.kind || "", target_school: "", schedule_text: "", room_overrides: {}, sessions: c.sessions || [],
+    openDate: ymdOnly(c.openDate), closeDate: ymdOnly(c.closeDate) }));
 }
+/* 수업 기간(개강일 ≤ 그날 ≤ 종강일) — S68(12/23): 1/4 · 1/9 개강 반이 1/2 TV 에 뜨던 것. SYSTEM 피드가 날짜를 안 실었거나 꼴이 아니면 예전처럼 늘 보인다.
+   개강일이 종강일보다 늦으면 칸이 잘못된 것이라 경계 없이 본다(SYSTEM weekly.ts inClassPeriod 와 같음). */
+function ymdOnly(v){ if (typeof v !== "string") return ""; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim());   /* 피드는 늘 YYYY-MM-DD 글 — 글이 아니거나 그 밖의 꼴은 경계 없음(Codex R1-1 · R2-1) */ if (!m) return ""; const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[3] ? m[0] : ""; }
+function inPeriod(c, d){
+  if (!d) return true;
+  let o = c.openDate || "", e = c.closeDate || "";
+  if (o && e && o > e) { o = ""; e = ""; }
+  return (!o || o <= d) && (!e || d <= e);
+}
+let PAINT_D = null;   // paint() 가 그리는 날짜 — assignDay 는 요일만 받으니 그 날짜로 기간을 거른다
 function assignDaySystem(day){
   const items = [], occ = {}; ROOM_KEYS.forEach(k => occ[k] = []);
   const tbd = [];
-  DATA.forEach(c => c.sessions.forEach(s => {
+  const pd = PAINT_D && dowOf(PAINT_D) === day ? PAINT_D : null;   // 다른 날짜의 같은 요일로 불렸으면 거르지 않는다(예전과 같음)
+  DATA.forEach(c => inPeriod(c, pd) && c.sessions.forEach(s => {
     if (s.dow !== day) return;
     const a = toMin(s.start); if (a == null) return;
     const b = toMin(s.end); const end = b != null && b > a ? b : a + 90;
@@ -418,6 +430,10 @@ function examBadgesHTML(d, hn){
 
 function paint(){
   const d = targetDate();
+  PAINT_D = d;   // 그리는 동안만 — 끝나면 비워 다른 날짜 계산(겹침 검사 등)에 새지 않게(pre-review 12/23)
+  try { paintAt(d); } finally { PAINT_D = null; }
+}
+function paintAt(d){
   let A;
   try { A = XO.assignForDate(d); }
   catch(e){ document.getElementById("inner").innerHTML = `<div class="err">일정을 불러오지 못했습니다</div>`; return; }
