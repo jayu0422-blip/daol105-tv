@@ -36,7 +36,7 @@ AREA = r"(?:미사강변|은가람|미강|미사|윤슬|신평|하남|풍산|청
 PLACE = re.compile("|".join([
     r"\([월화수목금토일+ ]*(?:합반)?\)",                                   # 괄호 안 요일
     rf"(?<![가-힣]){AREA}(?:\s*[·,]\s*{AREA})+(?:중|고)?(?![가-힣])",     # 학교 앞이름을 둘 넘게 이어 적은 것(「미강·윤슬·하남중」)
-    r"(?<=[)가-힣A-Z])\s?-\s?정규(?![가-힣])",                            # 반 이름 끝 「- 정규」
+    r"(?<![가-힣])(?:국어|영어|수학|과학|공통수학)\d?(?: [A-Z])?\s?(?:\([월화수목금토일 ]+\))?\s?-\s?정규\s*$",   # 「과목 (요일) - 정규」 · 「공통수학1 B(월금)-정규」로 칸이 끝날 때만
     r"\((?:기본|심화)\)",
     r"마지막 역전의 기회 \[ 유형 별 문제 총정리 \]",
 ]))
@@ -55,14 +55,7 @@ def known_words(v):
         if w in WORDS or KNOWN.fullmatch(w):
             return w
         dropped += 1
-        front, back = [], []
-        while a := re.match(STUCK, w):   # 앞에서부터 아는 말을 차례로 떼고
-            front.append(a.group(0))
-            w = w[a.end():]
-        while b := next((w[k:] for k in range(len(w)) if re.fullmatch(STUCK, w[k:])), ""):   # 뒤에서부터도 뗀다(긴 말 먼저)
-            back.insert(0, b)
-            w = w[:-len(b)]
-        return " ".join(front + back)   # 가운데 남은 것(이름)은 버린다
+        return " ".join(re.findall(STUCK, w))   # 붙여 쓴 덩이 어디에 있든 아는 말만 차례로 줍고 나머지(이름)는 버린다
 
     def words(part):
         part = re.sub(r"[^\W\d_A-Za-z가-힣]+", "", part)   # 풀어 쓴 자모 · 한자 같은 다른 글자는 뺀다
@@ -78,12 +71,15 @@ def known_words(v):
 
 
 def known_subjects(v):
-    """과목 칸은 과목 이름만 — 그 밖의 말은 쓰는 낱말이어도 뺀다(「영어 윤슬」의 윤슬)"""
-    t = known_words(v)
-    if t is None:
+    """과목 칸은 과목 이름만 골라 적는다 — 그 밖의 말은 쓰는 낱말이어도 뺀다(「영어 윤슬」의 윤슬, 「영어정규반」의 정규반)"""
+    global dropped
+    if not v:
         return None
-    t = re.sub(r"[가-힣]+", lambda m: m.group(0) if m.group(0) in SUBJECT_WORDS else "", t)
-    return re.sub(r"\s{2,}", " ", t).strip(" ·,-") or None
+    v = unicodedata.normalize("NFC", str(v))
+    if v in SUBJECT_WORDS:
+        return v
+    dropped += 1
+    return " · ".join(dict.fromkeys(re.findall("|".join(sorted(SUBJECT_WORDS, key=len, reverse=True)), v))) or None
 
 
 def known_teachers(v):
@@ -128,6 +124,26 @@ def read_all(url, key, fetch=get):
         last = part[-1]["id"]
 
 
+def count_all(url, key, opener=urllib.request.urlopen):
+    """서버가 가진 줄 수 — 다 받았는지 맞춰 본다"""
+    q = f"{url}/rest/v1/ops_calendar?select=id&kind=eq.memo&limit=1"
+    req = urllib.request.Request(q, headers={"apikey": key, "Authorization": "Bearer " + key, "Prefer": "count=exact"})
+    with opener(req, timeout=30) as r:
+        m = re.fullmatch(r"[^/]*/(\d+)", r.headers.get("Content-Range") or "")
+    if not m:
+        sys.exit("서버의 전체 줄 수를 못 읽어 덮지 않음")
+    return int(m.group(1))
+
+
+def read_full(read, count, tries=3):
+    """받은 줄 수가 서버의 전체 줄 수와 같을 때만 쓴다. 읽는 사이에 줄이 늘거나 줄 수 있어 세 번까지 다시 읽는다"""
+    for _ in range(tries):
+        before, rows, after = count(), read(), count()
+        if before == len(rows) == after:
+            return rows
+    sys.exit(f"받은 줄 {len(rows)} · 서버 전체 {after} 가 달라 덮지 않음")
+
+
 def refuse(rows, path):
     """사본을 덮으면 안 되는 까닭. 없으면 "" """
     if not rows:
@@ -136,7 +152,10 @@ def refuse(rows, path):
         return ""   # 처음 만드는 때
     try:
         with open(path, encoding="utf-8") as f:
-            n = len(json.load(f)["rows"])
+            old = json.load(f)["rows"]
+        if not isinstance(old, list) or not all(isinstance(r, dict) for r in old):
+            raise ValueError
+        n = len(old)
     except (OSError, ValueError, KeyError, TypeError):
         return "지금 사본을 못 읽어 덮지 않음 — 사본을 먼저 살펴볼 것"
     return f"줄이 절반 아래로 줄어 덮지 않음 {n} → {len(rows)}" if len(rows) < n / 2 else ""
@@ -148,7 +167,7 @@ def main():
     key = re.search(r'anonKey:\s*"([^"]+)"', cfg).group(1)
     kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     # 날짜로 자르지 않는다(TV 가 보는 달 앞뒤 범위를 사본이 모두 덮게) — Codex 12/8 R2
-    rows = read_all(url, key)
+    rows = read_full(lambda: read_all(url, key), lambda: count_all(url, key))
     rows = [s for s in map(slim, rows) if s]
     h = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     why = refuse(rows, OUT)
