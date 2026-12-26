@@ -22,14 +22,24 @@ PAGE = 1000
 TEACHERS = {"윤재영", "민귀홍", "김영하", "유용권", "황웅", "임결", "이종민", "이정관", "김재현", "김보현", "장지민"}
 SCHOOL = r"(?:미사강변|은가람|미강|미사|윤슬|신평|하남|풍산|청아|세마)(?:중|고)"
 SUBJECT = r"(?:국어|영어|수학|통합과학|생명과학|과학)"
-# 붙여 쓴 한글 한 덩이가 통째로 아래 가운데 하나여야 남긴다. 낱글자를 이어 붙인 이름이 통과하지 않게 조합은 받지 않는다
-WORDS = set("""통합과학 생명과학 고 중 초 예비 예비고 예비중 부 반 미사강변 은가람 미강 미사 윤슬 신평 하남 풍산 청아 세마 물리학 화학 공통수학 공통 미적분 대수 기하 확률과통계 확률과 확률 통계
-수능 내신대비 내신 정규반 정규수업 정규 특강 직전 직보 국어직보 보강 추가수업 클리닉 개강 설명회 학교선택설명회 수학정규반 영어정규반 국어정규반 합반 기본 심화
-파이널 마지막 역전의 기회 유형 별 문제 총정리 워크북 상시 자습 컨설팅 입시""".split())
+# 붙여 쓴 한글 한 덩이가 통째로 아래 가운데 하나여야 남긴다. 낱글자를 이어 붙인 이름이 통과하지 않게 조합은 받지 않는다.
+# 사람 이름일 수도 있는 말(윤슬 · 은가람 · 정규 · 기하 …)은 여기 넣지 않고 아래 PLACE 의 정해진 자리에서만 남긴다
+WORDS = set("""통합과학 생명과학 고 중 초 예비 예비고 예비중 부 반 물리학 화학 공통수학 미적분 확률과통계
+수능 내신대비 정규반 정규수업 특강 직전 직보 국어직보 보강 추가수업 클리닉 설명회 학교선택설명회 수학정규반 영어정규반 국어정규반 합반
+파이널 총정리 워크북 상시 자습 컨설팅 입시 개강""".split())
+SUBJECT_WORDS = {"국어", "영어", "수학", "과학", "통합과학", "생명과학", "물리학", "화학", "공통수학", "미적분", "확률과통계", "설명회"}   # 과목 칸은 이것만
 KNOWN = re.compile(f"{SCHOOL}|{SUBJECT}")
-# 이름에 붙여 적은 줄에서 살려 둘 말: 학교 · 과목 · 세 글자 넘는 말 · 이름 첫머리와 헷갈리지 않는 두 글자 말(「정규」 · 「윤슬」은 이름 앞부분일 수 있어 뺀다)
-STUCK = "|".join([SCHOOL, *sorted([w for w in WORDS if len(w) >= 3] + ["국어", "영어", "수학", "과학", "수능", "직보", "특강", "보강", "내신", "개강"], key=len, reverse=True)])
-DAYS = re.compile(r"\([월화수목금토일+ ]*(?:합반)?\)")   # 요일은 괄호 안에서만
+# 다른 말에 붙여 적은 줄에서 살려 둘 말: 학교 · 과목 · 세 글자 넘는 말 · 이름 첫머리와 헷갈리지 않는 두 글자 말
+STUCK = "|".join([SCHOOL, *sorted([w for w in WORDS if len(w) >= 3] + ["국어", "영어", "수학", "과학", "수능", "직보", "특강", "보강"], key=len, reverse=True)])
+AREA = r"(?:미사강변|은가람|미강|미사|윤슬|신평|하남|풍산|청아|세마)"
+# 자리가 정해진 말 — 이 꼴일 때만 그대로 둔다
+PLACE = re.compile("|".join([
+    r"\([월화수목금토일+ ]*(?:합반)?\)",                                   # 괄호 안 요일
+    rf"(?<![가-힣]){AREA}(?:\s*[·,]\s*{AREA})+(?:중|고)?(?![가-힣])",     # 학교 앞이름을 둘 넘게 이어 적은 것(「미강·윤슬·하남중」)
+    r"(?<=[)가-힣A-Z])\s?-\s?정규(?![가-힣])",                            # 반 이름 끝 「- 정규」
+    r"\((?:기본|심화)\)",
+    r"마지막 역전의 기회 \[ 유형 별 문제 총정리 \]",
+]))
 dropped = 0   # 뺀 낱말 수만 센다(기록도 공개라 낱말은 찍지 않는다)
 
 
@@ -45,22 +55,35 @@ def known_words(v):
         if w in WORDS or KNOWN.fullmatch(w):
             return w
         dropped += 1
-        a = re.match(STUCK, w)
-        rest = w[a.end():] if a else w
-        b = next((rest[k:] for k in range(len(rest)) if re.fullmatch(STUCK, rest[k:])), "")   # 가장 긴 뒤쪽 말
-        return " ".join(x for x in (a.group(0) if a else "", b) if x)
+        front, back = [], []
+        while a := re.match(STUCK, w):   # 앞에서부터 아는 말을 차례로 떼고
+            front.append(a.group(0))
+            w = w[a.end():]
+        while b := next((w[k:] for k in range(len(w)) if re.fullmatch(STUCK, w[k:])), ""):   # 뒤에서부터도 뗀다(긴 말 먼저)
+            back.insert(0, b)
+            w = w[:-len(b)]
+        return " ".join(front + back)   # 가운데 남은 것(이름)은 버린다
 
     def words(part):
         part = re.sub(r"[^\W\d_A-Za-z가-힣]+", "", part)   # 풀어 쓴 자모 · 한자 같은 다른 글자는 뺀다
         return re.sub(r"[A-Za-z]{2,}", lambda m: m.group(0) if m.group(0) == "TEST" else "", re.sub(r"[가-힣]+", one, part))
     v, out, at = unicodedata.normalize("NFC", str(v)), [], 0
-    for d in DAYS.finditer(v):
+    for d in PLACE.finditer(v):
         out += [words(v[at:d.start()]), d.group(0)]
         at = d.end()
     t = "".join(out) + words(v[at:])
     if t == v:
         return v
     return re.sub(r"\s{2,}", " ", re.sub(r"\s+(?=[·,)])", "", t)).strip(" ·,") or None
+
+
+def known_subjects(v):
+    """과목 칸은 과목 이름만 — 그 밖의 말은 쓰는 낱말이어도 뺀다(「영어 윤슬」의 윤슬)"""
+    t = known_words(v)
+    if t is None:
+        return None
+    t = re.sub(r"[가-힣]+", lambda m: m.group(0) if m.group(0) in SUBJECT_WORDS else "", t)
+    return re.sub(r"\s{2,}", " ", t).strip(" ·,-") or None
 
 
 def known_teachers(v):
@@ -86,7 +109,7 @@ def slim(r):
     if "teachers" in nb:
         nb["teachers"] = known_teachers(nb["teachers"])
     base = {k: r.get(k) for k in KEEP}
-    base.update(who=known_teachers(base["who"]), school=known_words(base["school"]), grade=known_words(base["grade"]), subjects=known_words(base["subjects"]))
+    base.update(who=known_teachers(base["who"]), school=known_words(base["school"]), grade=known_words(base["grade"]), subjects=known_subjects(base["subjects"]))
     return {**base, "body": json.dumps(nb, ensure_ascii=False)}
 
 
@@ -105,6 +128,20 @@ def read_all(url, key, fetch=get):
         last = part[-1]["id"]
 
 
+def refuse(rows, path):
+    """사본을 덮으면 안 되는 까닭. 없으면 "" """
+    if not rows:
+        return "받은 줄이 0이라 덮지 않음"
+    if not os.path.exists(path):
+        return ""   # 처음 만드는 때
+    try:
+        with open(path, encoding="utf-8") as f:
+            n = len(json.load(f)["rows"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return "지금 사본을 못 읽어 덮지 않음 — 사본을 먼저 살펴볼 것"
+    return f"줄이 절반 아래로 줄어 덮지 않음 {n} → {len(rows)}" if len(rows) < n / 2 else ""
+
+
 def main():
     cfg = get(CFG)
     url = re.search(r'url:\s*"([^"]+)"', cfg).group(1).rstrip("/")
@@ -114,15 +151,14 @@ def main():
     rows = read_all(url, key)
     rows = [s for s in map(slim, rows) if s]
     h = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-    try:
-        old = json.load(open(OUT, encoding="utf-8"))
-        if old.get("hash") == h:
-            print("바뀐 것 없음", len(rows))
-            return
-        if len(rows) < len(old.get("rows") or []) / 2:
-            sys.exit(f"줄이 절반 아래로 줄어 덮지 않음 {len(old['rows'])} → {len(rows)}")   # 서버가 덜 준 날 빈 사본으로 덮지 않게
-    except (OSError, ValueError):
-        pass
+    why = refuse(rows, OUT)
+    if why:
+        sys.exit(why)   # 서버가 덜 준 날 · 지금 사본을 못 읽는 날 덮지 않게
+    if os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as f:
+            if json.load(f).get("hash") == h:
+                print("바뀐 것 없음", len(rows))
+                return
     out = {"at": kst.strftime("%m/%d %H:%M"), "hash": h, "rows": rows}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

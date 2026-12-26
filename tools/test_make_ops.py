@@ -28,6 +28,28 @@ for v, want in (("고수일", None), ("금별", None), ("미강고1 고수일", 
                 ("공통수학홍길동", "공통수학"), ("홍길동공통수학", "공통수학"), ("미사중홍길동영어", "미사중 영어"), ("홍길동정규반", "정규반"), ("홍길동통합과학", "통합과학"), ("생명과학홍길동", "생명과학"), ("정규민", None), ("윤슬기", None),
                 (unicodedata.normalize("NFD", "미강고1 홍길동"), "미강고1"), ("미강고1 ㅎㄱㄷ", "미강고1"), ("미강고1 洪吉童", "미강고1"), ("미강고1 Hong", "미강고1")):
     assert M.known_words(v) == want, (v, M.known_words(v))
+# 쓰는 낱말과 똑같은 이름 — 정해진 자리가 아니면 뺀다. 자리가 맞는 반 이름은 그대로(12/26)
+for v, want in (("미사중3 윤슬", "미사중3"), ("윤슬", None), ("은가람 직보", "직보"), ("미강고1 정규", "미강고1"), ("미강고1 하남", "미강고1"), ("영어 기하", "영어"), ("미강고2 기하", "미강고2"), ("청아 미강고1", "미강고1"),
+                ("홍길동미사중영어", "미사중 영어"), ("미사중영어홍길동", "미사중 영어"), ("미사중홍길동영어직보", "미사중 영어 직보"), ("미사중영어", "미사중 영어")):
+    assert M.known_words(v) == want, (v, M.known_words(v))
+for v in ("중3 미강,은가람(월수금+화목토 합반)", "중3 영어정규반 (화목토) 미강·윤슬·은가람중", "26Y 중3 국어(토)- 정규", "중3 수학 (월수금) - 정규", "고2 수학- 정규",
+          "예비고1 수학 정규반(기본)", "수능 영어 마지막 역전의 기회 [ 유형 별 문제 총정리 ]", "미강고1, 2 클리닉", "예비고1 학교선택설명회 2부", "미강중3, 윤슬중3 직보", "풍산고2 워크북 TEST"):
+    assert M.known_words(v) == v, (v, M.known_words(v))
+for v, want in (("영어 윤슬", "영어"), ("영어 직보", "영어"), ("국어 · 영어", "국어 · 영어"), ("설명회", "설명회"), ("윤슬", None), (None, None)):
+    assert M.known_subjects(v) == want, (v, M.known_subjects(v))
+assert "윤슬" not in json.dumps(M.slim(row({"t": "직보"}, school="미사중3 윤슬", subjects="영어 윤슬", who="윤슬")), ensure_ascii=False)
+# 빈 응답 · 못 읽는 사본이면 덮지 않는다
+import tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    path = os.path.join(tmp, "ops.json")
+    assert M.refuse([], path) and not M.refuse([1], path)        # 파일이 없는 첫 회는 줄이 있어야 만든다
+    for bad in ("", "{", "[]", "{}", '{"rows": null}'):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(bad)
+        assert M.refuse([1] * 500, path), bad
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"rows": [1] * 100}, f)
+    assert M.refuse([1] * 49, path) and not M.refuse([1] * 50, path) and M.refuse([], path)
 import urllib.parse as U  # noqa: E402
 
 DB = [{"id": f"{i:05d}", "d": f"2026-{12 - i % 3:02d}-01"} for i in range(2350)]
