@@ -93,6 +93,7 @@ body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,sans-s
 .tv .b.sm.spc .m.t{white-space:nowrap;overflow:hidden;flex-shrink:0}   /* 짧은 특강 칸의 시간 줄은 한 줄 — 시간이 먼저, 좁으면 뒤의 「특강」 표만 잘림. 세로로는 정규 칸처럼 줄지 않음(Codex R4) */   /* 클리닉 표 바탕 규칙보다 앞서게 한 단계 더 구체적으로 */
 .tv .b.cl{background:#fff;border:2px solid var(--base)}   /* 클리닉 = 흰 칸 + 과목 색 테두리(12/5 진하게) */
 .tv .b.cl .tg{background:var(--bg)}
+.tv .b .tg{word-break:keep-all}   /* 긴 표(「클리닉 · 추가 보강(필요한 학생만)」)가 낱말 중간에서 넘어가지 않게 — 괄호 앞에서 넘김 */
 .tv .b.opt{background:#fff;border:2px dashed var(--base)}
 .tv .b.opt.spc{background-image:repeating-linear-gradient(135deg,var(--fl) 0,var(--fl) 1.2vh,var(--fd) 1.2vh,var(--fd) 2.4vh)}   /* 신청자만 칸이어도 특강은 줄무늬(Codex R1-1) — 점선 테두리는 그대로 */
 .tv .b.tmp{background:#E9D9C5;background-image:repeating-linear-gradient(135deg,#E9D9C5 0,#E9D9C5 1.2vh,#DABF9C 1.2vh,#DABF9C 2.4vh);border:2px solid #B07A2E;color:#8A5A0B}   /* 직보 · 보강 · 설명회 = 줄무늬(옛 TV 처럼 한눈에) */
@@ -409,7 +410,7 @@ function bigGridHTML(d, A, z){
       const side = n > 1 ? `;left:calc(${(i / n * 100).toFixed(3)}% + .3vh*var(--z));right:auto;width:calc(${(100 / n).toFixed(3)}% - .6vh*var(--z))` : "";
       html += `<div class="b ${x.kind === "les" ? "" : x.kind} ${x.live ? "live" : ""} ${x.sp ? "spc" : ""} ${small ? "sm" : ""} ${n > 1 ? "nr" : ""}"${x.many ? ' data-many="1"' : ""} style="${toneVars(x.subj)};top:${top}px;height:${h}px${side}">` +
         `<div class="n">${x.sj ? `<span class="sj" style="--sj:${SJ_INK[x.sj]}">${x.sj}</span>` : ""}${brk(esc(dropSubject(x.name, x.sj)))}${inTag ? ` <span class="tg">${esc(tag)}</span>` : ""}</div>` +   // 과목이 칸에서 맨 먼저 읽히게(원장 12/5)
-        (tag && !inTag ? `<span class="tg ${x.live ? "lv" : x.sp && !small ? "sp" : ""}">${esc(tag)}</span>` : "") +
+        (tag && !inTag ? `<span class="tg ${x.live ? "lv" : x.sp && !small ? "sp" : ""}">${esc(tag).replace(/\(/g, "<wbr>(")}</span>` : "") +
         `<div class="m t">${hhmm(x.a)}–${hhmm(x.b)}${x.sp && small ? ` <span class="spi">특강</span>` : ""}</div>` +
         (x.who ? `<div class="m w">${esc(x.who)}${n > 1 ? "T" : " 선생님"}</div>` : "") + `</div>`;   // 옆으로 나눈 좁은 칸은 「○○T」로 짧게(원장 12/8 글씨 안 가려지게)
     });
