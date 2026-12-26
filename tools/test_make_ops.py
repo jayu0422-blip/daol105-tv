@@ -2,19 +2,32 @@
 import json
 import os
 import sys
+import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_ops as M  # noqa: E402
 
-row = lambda body, **k: {"id": "1", "d": "2026-12-26", "kind": "memo", "who": "가", "school": "나", "grade": None, "subjects": "국어",
+row = lambda body, **k: {"id": "1", "d": "2026-12-26", "kind": "memo", "who": "김영하", "school": "미강고1", "grade": None, "subjects": "국어",
                          "slots": None, "room": "본관1", "student": "비밀", "amount": 5, "updated_by": "비밀", "body": json.dumps(body, ensure_ascii=False), **k}
 for v in ("개인", "", None, 0, False):
     assert M.slim(row({"t": "메모", "k": v, "memo": "비밀"})) is None, v
-out = M.slim(row({"t": "휴강", "memo": "비밀 메모", "course_id": "c", "hideOnTv": "h", "teachers": "가 · 나", "room": "비밀", "x": "비밀"}))
+out = M.slim(row({"t": "휴강", "memo": "비밀 메모", "course_id": "c", "hideOnTv": "h", "teachers": "김영하 · 임결", "room": "비밀", "x": "비밀"}))
 assert "비밀" not in json.dumps(out, ensure_ascii=False), out
-assert json.loads(out["body"]) == {"t": "휴강", "course_id": "c", "hideOnTv": "h", "teachers": "가 · 나", "memo": ""}
-assert out["room"] == "본관1" and out["who"] == "가"
+assert json.loads(out["body"]) == {"t": "휴강", "course_id": "c", "hideOnTv": "h", "teachers": "김영하 · 임결", "memo": ""}
+assert out["room"] == "본관1" and out["who"] == "김영하"
 assert json.loads(M.slim(row({"t": "메모", "memo": "설 전체 휴강 안내"}))["body"])["memo"] == "전체 휴강"
+# 학교 · 과목 · 선생님 칸에 섞인 이름은 싣지 않고, 쓰는 말은 그대로 둔다
+n = M.slim(row({"t": "직보", "teachers": "김영하 · 홍길동"}, school="윤슬중3 홍길동·미사중3", who="홍길동", subjects="영어 홍길동"))
+assert "홍길동" not in json.dumps(n, ensure_ascii=False), n
+assert n["school"] == "윤슬중3·미사중3" and n["who"] is None and n["subjects"] == "영어" and json.loads(n["body"])["teachers"] == "김영하"
+for v in ("미강고1 · 미강고2", "중3 영어정규반 (화목토) 미강·윤슬·은가람·미사·하남중", "예비 고1 설명회 3 청아고·풍산고", "고1 공통수학1 A(월금)-정규", "중3 내신대비 1:1 (토일) 미사중", "풍산고2 워크북 TEST", "예비고1 학교선택설명회 1부"):
+    assert M.known_words(v) == v, (v, M.known_words(v))
+# 낱글자를 이어 붙인 이름 · 학교 · 과목에 붙여 적은 이름(지어낸 이름)
+for v, want in (("고수일", None), ("금별", None), ("미강고1 고수일", "미강고1"), ("미강고수일", "미강고"), ("미강고홍길동", "미강고"), ("홍길동미강고 영어", "미강고 영어"),
+                ("영어홍길동", "영어"), ("미강고1홍길동 직보", "미강고1 직보"), ("중2 (고수일)", "중2 ()"), ("중2 (화수)", "중2 (화수)"),
+                ("공통수학홍길동", "공통수학"), ("홍길동공통수학", "공통수학"), ("미사중홍길동영어", "미사중 영어"), ("홍길동정규반", "정규반"), ("홍길동통합과학", "통합과학"), ("생명과학홍길동", "생명과학"), ("정규민", None), ("윤슬기", None),
+                (unicodedata.normalize("NFD", "미강고1 홍길동"), "미강고1"), ("미강고1 ㅎㄱㄷ", "미강고1"), ("미강고1 洪吉童", "미강고1"), ("미강고1 Hong", "미강고1")):
+    assert M.known_words(v) == want, (v, M.known_words(v))
 import urllib.parse as U  # noqa: E402
 
 DB = [{"id": f"{i:05d}", "d": f"2026-{12 - i % 3:02d}-01"} for i in range(2350)]
