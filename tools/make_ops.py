@@ -13,6 +13,23 @@ def get(url, headers=None):
         return r.read().decode("utf-8")
 
 
+# 이 저장소는 공개라 사본에는 TV 가 그리는 데 쓰는 칸만 담는다(12/26) — 내부 메모 글 · 원장 개인 일정 · 학생 · 금액 칸은 싣지 않는다
+KEEP = ("id", "d", "kind", "who", "school", "grade", "subjects", "slots", "room")
+KEEP_BODY = ("t", "course_id", "room", "hideOnTv", "teachers", "slots", "start", "end")
+
+
+def slim(r):
+    try:
+        b = json.loads(r.get("body") or "{}") or {}
+    except ValueError:
+        b = {}
+    if b.get("k"):
+        return None
+    nb = {k: b[k] for k in KEEP_BODY if k in b}
+    nb["memo"] = "전체 휴강" if re.search(r"전체\s*휴강", str(b.get("memo") or "")) else ""
+    return {**{k: r.get(k) for k in KEEP}, "body": json.dumps(nb, ensure_ascii=False)}
+
+
 def main():
     cfg = get(CFG)
     url = re.search(r'url:\s*"([^"]+)"', cfg).group(1).rstrip("/")
@@ -23,6 +40,7 @@ def main():
     rows = json.loads(get(q, {"apikey": key, "Authorization": "Bearer " + key}))
     if not isinstance(rows, list):
         sys.exit("ops_calendar 응답 모양이 다름")
+    rows = [s for s in map(slim, rows) if s]
     h = hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     try:
         old = json.load(open(OUT, encoding="utf-8"))
