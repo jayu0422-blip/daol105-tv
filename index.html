@@ -273,7 +273,7 @@ function assignDaySystem(day){
     const a = toMin(s.start); if (a == null) return;
     const b = toMin(s.end); const end = b != null && b > a ? b : a + 90;
     const type = /클리닉|관리/.test(s.tag || "") ? "클리닉" : /컨설팅|신청/.test(s.tag || "") ? "신청" : "정규";
-    const it = { c, s: { day, start: a, end, type } };
+    const it = { c, s: { day, start: a, end, type, note: typeof s.note === "string" ? s.note.slice(0, 30) : "" } };
     if (ROOM_KEYS.includes(s.room)) { it.room = s.room; occ[s.room].push(it.s); items.push(it); } else tbd.push(it);
   }));
   tbd.sort((x, y) => x.s.start - y.s.start).forEach(it => {
@@ -357,7 +357,7 @@ function bigGridHTML(d, A, z){
     blocks.push({ room: it.room, a: it.s.start, b: it.s.end, subj: it.c.subject, sj: subjectOf(it.c.subject), live, sp,
       kind: it.off ? "off" : it.s.type === "정규" ? "les" : it.s.type === "신청" ? "opt" : "cl",
       name: dropDays(cleanName(it.c.course_name), (it.c.sessions || []).map(x => x.dow)), who: cleanName(it.c.teacher),
-      tag: tagOf(it, live) });
+      tag: tagOf(it, live) + (it.s.note && !it.off ? " · " + it.s.note : "") });   // 그 칸만의 이름 — 「클리닉 · 추가 보강(필요한 학생만)」(SYSTEM 피드 note, 원장 12/26)
   });
   (A.temps || []).forEach(b => blocks.push({ room: b.room, a: b.start, b: b.end, kind: "tmp", sj: subjectOf(b.subj), name: cleanName(b.name), who: cleanName(b.teachers || b.teacher || ""), many: !!b.teachers, tag: RM_tempLabel(b.type) }));   // 설명회처럼 여러 선생님이면 「윤재영 · 김영하 · 임결 선생님」(원장 12/19 01시, 일정 줄 body.teachers)
   const inCampus = r => !CAMPUS || r.bldg === CAMPUS;
