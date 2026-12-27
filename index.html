@@ -429,6 +429,16 @@ function examBadgesHTML(d, hn){
     ex.map(e => `<span class="ex ${esc(e.kind)}">${esc(SCHOOL_SHORT(e.school))}${e.grade && e.grade !== "전체" ? " " + esc(String(e.grade).replace("학년", "")) : ""} ${EX_KIND[e.kind] || ""}</span>`).join("");
 }
 
+/* TV 에만 보이는 휴강(원장 12/27) — 날짜 · SYSTEM 반 번호. SYSTEM 회차 · 청구 · 학생 화면 · 월간 일정은 이 표를 읽지 않는다.
+   회차까지 바꾸는 진짜 휴강은 여기 말고 데스크 「휴강」으로. 공개 파일이라 이름 · 까닭 · 보강 날짜는 적지 않는다. */
+const TV_ONLY_OFF = {
+  "2027-01-17": ["42682ddd-46cf-8149-8ae6-e8097a8002f8", "42682ddd-46cf-8152-b5d5-c50e324d2c17", "42682ddd-46cf-81ad-92c6-f4fa5af40d51"],
+};
+function tvOnlyOff(d, A, table){
+  const ids = Object.prototype.hasOwnProperty.call(table, d) ? table[d] : null;
+  return ids ? Object.assign({}, A, { items: A.items.map(it => ids.indexOf(it.c.id) >= 0 ? Object.assign({}, it, { off: true }) : it) }) : A;
+}
+
 function paint(){
   const d = targetDate();
   PAINT_D = d;   // 그리는 동안만 — 끝나면 비워 다른 날짜 계산(겹침 검사 등)에 새지 않게(pre-review 12/23)
@@ -436,7 +446,7 @@ function paint(){
 }
 function paintAt(d){
   let A;
-  try { A = XO.assignForDate(d); }
+  try { A = tvOnlyOff(d, XO.assignForDate(d), TV_ONLY_OFF); }
   catch(e){ document.getElementById("inner").innerHTML = `<div class="err">일정을 불러오지 못했습니다</div>`; return; }
   const hn = XO.holidayOf(d);
   document.getElementById("bd").textContent = md(d);
